@@ -15,7 +15,7 @@ Con una ventana en cada esquina y otra en el centro, las cuatro de detrás toman
 | Ctrl+Alt+C | Centra o suelta la ventana activa |
 | Ctrl+Alt+D | Pasa a la siguiente distribución |
 
-El tutorial sale la primera vez que se abre. Los ajustes están en el icono junto al reloj.
+El tutorial sale la primera vez que se abre. Las mismas animaciones, enteras o paso a paso, están en los ajustes, en «Inicio». Los ajustes están en el icono junto al reloj.
 
 ## Qué hace con cada aplicación
 

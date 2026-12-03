@@ -4,9 +4,9 @@ Para Windows 11 de 64 bits.
 
 **Novedades**
 
-- Todas las ventanas de detrás toman forma de L: el navegador, el Explorador, el correo y las demás se cortan alrededor de la central. El texto de Windows Terminal la sigue rodeando.
-- Si prefieres que no se les tape nada, activa «Dejar las demás en rectángulo» en Ajustes, «Aplicaciones». Ahora, además, las ventanas vecinas ocupan el sitio que dejan.
+- El tutorial explica cómo meter en el grupo una ventana que no estaba: se arrastra con la tecla Mayús pulsada. Se puede probar allí mismo y avisa si falta la tecla.
+- Las animaciones se pueden ver enteras o paso a paso, en el tutorial y en Ajustes, «Inicio».
 
-**Si actualizas desde la 1.0.0:** se respeta lo que tenías, así que «Dejar las demás en rectángulo» seguirá activado. Apágalo para que se corten en L.
+**Si actualizas desde la 1.0.0:** desde la 1.1.0, todas las ventanas de detrás toman forma de L. Se respeta lo que tenías, así que «Dejar las demás en rectángulo» (Ajustes, «Aplicaciones») seguirá activado: apágalo para que se corten.
 
 Creado por [App Vinaròs](https://appvinaros.com).

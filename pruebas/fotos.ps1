@@ -31,10 +31,15 @@ Start-Sleep 3
 $h = [F]::Busca('Bienvenida a HyperWindows')
 if ($h -eq 0) { 'NO SALE EL TUTORIAL' } else {
   $w = $AE::FromHandle($h)
-  foreach ($i in 1..5) {
+  foreach ($i in 1..6) {
     foreach ($k in 1..3) { Start-Sleep -Milliseconds 950; [F]::Foto($h, "$Destino\t$i$k.png") }
-    if ($i -eq 3) { Elegir (Uno $w 'Molinete' $T::RadioButton); Start-Sleep 1; [F]::Foto($h, "$Destino\t33.png") }
-    $n = 'Siguiente'; if ($i -eq 5) { $n = 'Empezar' }
+    if ($i -in 2, 3, 5) {
+      $e = New-Object Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $T::Button)
+      $b = @($w.FindAll('Descendants', $e) | Where-Object { $_.Current.Name -like 'Paso *' })
+      foreach ($k in 1..$b.Count) { Pulsar $b[$k - 1]; Start-Sleep -Milliseconds 1700; [F]::Foto($h, "$Destino\p$i$k.png") }
+    }
+    if ($i -eq 4) { Elegir (Uno $w 'Molinete' $T::RadioButton); Start-Sleep 1; [F]::Foto($h, "$Destino\t43.png") }
+    $n = 'Siguiente'; if ($i -eq 6) { $n = 'Empezar' }
     Pulsar (Uno $w $n $T::Button)
   }
 }

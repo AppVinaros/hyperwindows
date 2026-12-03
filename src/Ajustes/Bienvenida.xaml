@@ -5,9 +5,9 @@
         Title="Bienvenida a HyperWindows" Width="760" SizeToContent="Height" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen" Icon="/HyperWindows;component/icono.png" FontSize="14">
   <StackPanel Margin="32,24,32,24">
-    <l:Escenario x:Name="escenario" Height="386" HorizontalAlignment="Stretch" AutomationProperties.Name="Demostración en un escritorio en miniatura"/>
+    <l:Demostracion x:Name="demo"/>
 
-    <Grid Height="150" Margin="0,24,0,0">
+    <Grid Height="146" Margin="0,16,0,0">
       <StackPanel>
         <TextBlock x:Name="titulo" FontSize="26" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1" AutomationProperties.LiveSetting="Polite"/>
         <TextBlock x:Name="texto" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" MaxWidth="620" HorizontalAlignment="Left"

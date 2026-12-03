@@ -31,6 +31,14 @@ partial class VentanaAjustes : Window
         Enlazar(otras, (a, v) => a with { Otras = v });
         foreach (var (b, m) in new[] { (enL, Modo.EnL), (molinete, Modo.Molinete), (columnas, Modo.Columnas) })
             b.Checked += (_, _) => Cambiar(a => a with { Modo = m });
+        foreach (var (b, e, t) in new[]
+        {
+            (verArrastrar, Escena.Arrastrar, "Para mover una ventana que ya está en el grupo. Si el hueco está ocupado, las dos se cambian el sitio."),
+            (verMayus, Escena.Mayus, "Para meter en el grupo una ventana que no estaba. Sin Mayús no se ilumina ningún hueco."),
+            (verPanel, Escena.Panel, "Para colocar cualquier ventana sin arrastrarla."),
+        })
+            b.Checked += (_, _) => { gesto.Text = t; demo.Poner(e); };
+        verMayus.IsChecked = true; // es el que menos se adivina
         separacion.ValueChanged += (_, _) => Cambiar(a => a with { Separacion = (int)separacion.Value });
         contorno.SelectionChanged += (_, _) => Cambiar(a => a with { Contorno = (Contorno)contorno.SelectedIndex });
         inicio.Click += (_, _) =>
@@ -68,6 +76,7 @@ partial class VentanaAjustes : Window
         molinete.IsChecked = a.Modo == Modo.Molinete;
         columnas.IsChecked = a.Modo == Modo.Columnas;
         separacion.Value = a.Separacion;
+        demo.Escenario.Modo = a.Modo;
         separacionTexto.Text = a.Separacion + " px";
         contorno.SelectedIndex = (int)a.Contorno;
         maquetaInicio.Modo = a.Modo;

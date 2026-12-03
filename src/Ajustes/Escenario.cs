@@ -14,12 +14,12 @@ using Cursors = System.Windows.Input.Cursors;
 using FlowDirection = System.Windows.FlowDirection;
 namespace HyperWindows;
 
-enum Escena { Llegada, Arrastrar, Formas, Panel, Final }
+enum Escena { Llegada, Arrastrar, Mayus, Formas, Panel, Final }
 
 /// Escritorio en miniatura del tutorial. Hace una demostración y, si se le pone el ratón encima, deja arrastrar las ventanas.
 class Escenario : FrameworkElement
 {
-    const int Ancho = 1920, Alto = 1080, Titulo = 62, Principal = 4;
+    const int Ancho = 1920, Alto = 1080, Titulo = 62, Principal = 4, Nueva = 3;
     static readonly R Area = new(0, 0, Ancho, Alto);
     static readonly string[] Nombres = ["Navegador", "Correo", "Terminal", "Notas", "Trabajo"];
 
@@ -35,20 +35,33 @@ class Escenario : FrameworkElement
     CancellationTokenSource? guion;
     TimeSpan antes;
     int cogida = -1, destino = -1, panelPieza = -1;
-    bool fuera, panel, pulsado, enMarcha;
+    bool fuera, panel, pulsado, enMarcha, saltando;
+    bool mayus;          // pulsada en la demostración
+    int suelta = -1;     // ventana que aún no está en el grupo
+    Rect libre;          // y dónde está
     Vector agarre;
     P raton;
     P? puntero; // el de la demostración
 
     /// El usuario ha movido una ventana por su cuenta.
     public event Action? Probado;
+    /// Ha soltado la ventana nueva sin pulsar Mayús.
+    public event Action? FaltaMayus;
+    /// Empieza un paso; -1 cuando manda el usuario.
+    public event Action<int>? PasoCambiado;
 
     public Escenario()
     {
         ClipToBounds = true;
         Colocar(true);
-        Loaded += (_, _) => { if (!enMarcha) { enMarcha = true; CompositionTarget.Rendering += Cuadro; } };
-        Unloaded += (_, _) => { enMarcha = false; CompositionTarget.Rendering -= Cuadro; guion?.Cancel(); };
+        // Solo se mueve mientras se ve: en los ajustes puede estar en una sección escondida.
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible == enMarcha) return;
+            enMarcha = IsVisible;
+            if (enMarcha) { CompositionTarget.Rendering += Cuadro; VerEntero(); }
+            else { CompositionTarget.Rendering -= Cuadro; guion?.Cancel(); }
+        };
     }
 
     static bool Quieto => !SystemParameters.ClientAreaAnimation; // «Efectos de animación» apagados en Windows
@@ -59,31 +72,79 @@ class Escenario : FrameworkElement
     public void Poner(Escena e)
     {
         escena = e;
-        for (int i = 0; i < 5; i++) hueco[i] = i;
-        Soltar();
-        Arrancar();
+        Reiniciar();
+        if (IsVisible) VerEntero();
     }
 
-    void Soltar() { cogida = destino = panelPieza = -1; fuera = panel = pulsado = false; puntero = null; }
+    /// Lo que se hace en cada paso, para rotularlo. Las escenas sin pasos no se pueden ver por partes.
+    public static string[] Pasos(Escena e) => e switch
+    {
+        Escena.Arrastrar => ["Coge la ventana por arriba", "Llévala a otro hueco: se ilumina", "Suelta: las dos se cambian el sitio"],
+        Escena.Mayus => ["Coge la ventana por arriba", "Mantén pulsada Mayús", "Llévala a un hueco: se ilumina", "Suelta el ratón y luego Mayús"],
+        Escena.Panel => ["Deja el ratón en el botón de maximizar", "Señala un hueco en el dibujo", "Pulsa y se coloca"],
+        _ => [],
+    };
+    Func<CancellationToken, Task>[] Guion() => escena switch
+    {
+        Escena.Arrastrar => [t => IrACoger(Principal, t), t => IrAHueco(1, t), SoltarAhi],
+        Escena.Mayus => [t => IrACoger(Nueva, t), PulsarMayus, t => IrAHueco(hueco[Nueva], t), SoltarAhi],
+        Escena.Panel => [AbrirPanel, t => SenalarPieza(1, t), PulsarPieza],
+        _ => [],
+    };
 
-    async void Arrancar()
+    void Soltar() { cogida = destino = panelPieza = -1; fuera = panel = pulsado = mayus = false; puntero = null; }
+    void Reiniciar()
+    {
+        Soltar();
+        for (int i = 0; i < 5; i++) hueco[i] = i;
+        suelta = escena == Escena.Mayus ? Nueva : -1;
+        libre = new Rect(1060, 150, 720, 440);
+        if (Quieto) Colocar(true);
+    }
+
+    /// Toda la demostración, una y otra vez.
+    public void VerEntero() => Empezar(async t =>
+    {
+        if (escena == Escena.Llegada && !Quieto) { fuera = true; donde[Principal] = Sitio(Principal); }
+        await Espera(700, t);
+        while (!Quieto && escena == Escena.Llegada) await Llegada(t);
+        var g = Guion();
+        do
+        {
+            for (int i = 0; i < g.Length; i++)
+            {
+                PasoCambiado?.Invoke(i);
+                await g[i](t);
+                await Espera(i == g.Length - 1 ? 1800 : 600, t);
+            }
+            if (!Quieto) Reiniciar();
+        } while (!Quieto && g.Length > 0);
+    });
+
+    /// Un solo paso: se coloca todo como estaría al llegar a él, se hace y se queda ahí.
+    public void VerPaso(int n) => Empezar(async t =>
+    {
+        var g = Guion();
+        saltando = true;
+        for (int i = 0; i < n; i++) await g[i](t);
+        Colocar(true);
+        saltando = false;
+        PasoCambiado?.Invoke(n);
+        await Espera(300, t);
+        await g[n](t);
+    });
+
+    async void Empezar(Func<CancellationToken, Task> f)
     {
         guion?.Cancel();
-        if (Quieto || escena is Escena.Formas or Escena.Final) { if (Quieto) Colocar(true); return; }
+        saltando = false;
+        Reiniciar();
         var t = (guion = new()).Token;
-        try
-        {
-            if (escena == Escena.Llegada) { fuera = true; donde[Principal] = Sitio(Principal); }
-            await Task.Delay(700, t);
-            while (true)
-            {
-                if (escena == Escena.Llegada) await Llegada(t);
-                else if (escena == Escena.Arrastrar) await Arrastre(t);
-                else await ConPanel(t);
-            }
-        }
+        try { await f(t); if (Quieto) Colocar(true); }
         catch (OperationCanceledException) { }
     }
+
+    Task Espera(int ms, CancellationToken t) => saltando || Quieto ? Task.CompletedTask : Task.Delay(ms, t);
 
     async Task Llegada(CancellationToken t)
     {
@@ -93,51 +154,51 @@ class Escenario : FrameworkElement
         await Task.Delay(1500, t);
     }
 
-    async Task Arrastre(CancellationToken t)
+    async Task IrACoger(int v, CancellationToken t)
     {
-        foreach (int h in new[] { 1, 4, 3, 4 })
-        {
-            var r = Sitio(Principal);
-            var asa = new P(r.X + 330, r.Y + Titulo / 2);
-            puntero ??= new P(Ancho * .5, Alto * .85);
-            await Llevar(asa, t);
-            Coger(Principal, asa);
-            var z = Zona(h);
-            await Llevar(h == 4 ? new P(Ancho * .5, Alto * .42) : new P(z.X + z.Width * .55, z.Y + z.Height * .3), t);
-            await Task.Delay(450, t);
-            Dejar();
-            await Task.Delay(1300, t);
-        }
+        var r = Sitio(v);
+        var asa = new P(r.X + 330, r.Y + Titulo / 2);
+        await Llevar(asa, t);
+        if (Quieto || saltando) donde[v] = r;
+        Coger(v, asa);
+        if (v == suelta) destino = -1; // sin Mayús no se ilumina nada
     }
-
-    async Task ConPanel(CancellationToken t)
+    async Task PulsarMayus(CancellationToken t) { mayus = true; await Espera(500, t); }
+    async Task IrAHueco(int h, CancellationToken t)
     {
-        foreach (int h in new[] { 1, 4 })
-        {
-            puntero ??= new P(Ancho * .5, Alto * .85);
-            await Llevar(Maximizar(Principal), t);
-            await Task.Delay(350, t);
-            panel = true;
-            await Task.Delay(500, t);
-            var d = Miniatura(Puesta);
-            await Llevar(h == 4 ? new P(d.X + d.Width / 2, d.Y + d.Height / 2) : new P(d.Right - 30, d.Y + 24), t);
-            panelPieza = h;
-            await Task.Delay(700, t);
-            pulsado = true;
-            await Task.Delay(160, t);
-            panel = pulsado = false;
-            panelPieza = -1;
-            Cambiar(Principal, h);
-            await Task.Delay(1500, t);
-        }
+        var z = Zona(h);
+        await Llevar(h == 4 ? new P(Ancho * .5, Alto * .42) : new P(z.X + z.Width * .5, z.Y + z.Height * (h >= 2 ? .6 : .3)), t);
+    }
+    async Task SoltarAhi(CancellationToken t) { Dejar(); await Espera(500, t); mayus = false; }
+
+    async Task AbrirPanel(CancellationToken t)
+    {
+        await Llevar(Maximizar(Principal), t);
+        await Espera(350, t);
+        panel = true;
+    }
+    async Task SenalarPieza(int h, CancellationToken t)
+    {
+        var d = Miniatura(Puesta);
+        await Llevar(h == 4 ? new P(d.X + d.Width / 2, d.Y + d.Height / 2) : new P(d.Right - 30, d.Y + 24), t);
+        panelPieza = h;
+    }
+    async Task PulsarPieza(CancellationToken t)
+    {
+        int h = panelPieza;
+        pulsado = true;
+        await Espera(160, t);
+        panel = pulsado = false;
+        panelPieza = -1;
+        Cambiar(Principal, h);
     }
 
     async Task Llevar(P a, CancellationToken t)
     {
-        var de = puntero!.Value;
+        var de = puntero ??= new P(Ancho * .5, Alto * .85);
         var reloj = System.Diagnostics.Stopwatch.StartNew();
         const double dura = 750;
-        while (reloj.ElapsedMilliseconds < dura)
+        while (!saltando && !Quieto && reloj.ElapsedMilliseconds < dura)
         {
             double x = reloj.ElapsedMilliseconds / dura, s = x * x * (3 - 2 * x);
             puntero = de + (a - de) * s;
@@ -157,6 +218,7 @@ class Escenario : FrameworkElement
     }
     Rect Sitio(int v)
     {
+        if (v == suelta) return libre;
         var r = Zona(hueco[v]);
         if (fuera && v == Principal) r.Y = Alto + 60;
         return r;
@@ -185,12 +247,19 @@ class Escenario : FrameworkElement
         (hueco[v], hueco[otra]) = (hueco[otra], hueco[v]);
     }
     void Coger(int v, P p) { cogida = v; agarre = p - donde[v].TopLeft; destino = hueco[v]; }
-    void Arrastrar(P p) { donde[cogida].Location = p - agarre; destino = HuecoEn(p); }
-    void Dejar() { Cambiar(cogida, destino); cogida = destino = -1; if (Quieto) Colocar(true); }
+    bool Mayus => mayus || (IsMouseCaptured && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+    void Arrastrar(P p) { donde[cogida].Location = p - agarre; destino = cogida == suelta && !Mayus ? -1 : HuecoEn(p); }
+    void Dejar()
+    {
+        if (destino < 0) libre = donde[cogida]; // la nueva, sin Mayús: se queda donde la sueltes
+        else { Cambiar(cogida, destino); if (cogida == suelta) suelta = -1; }
+        cogida = destino = -1;
+        if (Quieto) Colocar(true);
+    }
 
     // ---- ratón de verdad
     P Aqui(MouseEventArgs e) { var p = e.GetPosition(this); return new P(p.X / K, p.Y / K); }
-    int Bajo(P p) => Orden().Reverse().FirstOrDefault(v => donde[v].Contains(p) && (hueco[v] == 4 || modo != Modo.EnL || !Mordisco().Contains(p)), -1);
+    int Bajo(P p) => Orden().Reverse().FirstOrDefault(v => donde[v].Contains(p) && (v == suelta || hueco[v] == 4 || modo != Modo.EnL || !Mordisco().Contains(p)), -1);
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
@@ -204,18 +273,21 @@ class Escenario : FrameworkElement
         raton = Aqui(e);
         guion?.Cancel(); // a partir de aquí manda el usuario
         Soltar();
+        PasoCambiado?.Invoke(-1);
         int v = Bajo(raton);
         if (v < 0) return;
         CaptureMouse();
         Coger(v, raton);
+        Arrastrar(raton);
     }
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         if (!IsMouseCaptured) return;
-        bool cambia = cogida >= 0 && destino != hueco[cogida];
+        if (cogida >= 0) Arrastrar(raton); // Mayús cuenta como esté al soltar
+        bool nueva = cogida >= 0 && cogida == suelta, cambia = cogida >= 0 && (nueva ? destino >= 0 : destino != hueco[cogida]);
         if (cogida >= 0) Dejar();
         ReleaseMouseCapture();
-        if (cambia) Probado?.Invoke();
+        if (cambia) Probado?.Invoke(); else if (nueva) FaltaMayus?.Invoke();
     }
     protected override void OnLostMouseCapture(MouseEventArgs e) { cogida = destino = -1; }
 
@@ -227,6 +299,7 @@ class Escenario : FrameworkElement
         if (dt <= 0) return;
         antes = ahora;
         if (Quieto) return;
+        if (cogida >= 0 && IsMouseCaptured) Arrastrar(raton); // por si pulsa Mayús con el ratón quieto
         double f = 1 - Math.Exp(-dt / .085);
         for (int i = 0; i < 5; i++)
         {
@@ -237,7 +310,7 @@ class Escenario : FrameworkElement
         InvalidateVisual();
     }
 
-    IEnumerable<int> Orden() => Enumerable.Range(0, 5).OrderBy(v => v == cogida ? 2 : hueco[v] == 4 ? 1 : 0);
+    IEnumerable<int> Orden() => Enumerable.Range(0, 5).OrderBy(v => v == cogida ? 3 : v == suelta ? 2 : hueco[v] == 4 ? 1 : 0);
     Rect Mordisco() { var r = donde[Array.IndexOf(hueco, 4)]; r.Inflate(18, 18); return r; }
 
     protected override void OnRender(DrawingContext d)
@@ -246,16 +319,17 @@ class Escenario : FrameworkElement
         d.PushClip(new RectangleGeometry(new Rect(RenderSize), 10, 10));
         d.PushTransform(new ScaleTransform(K, K));
         d.DrawRectangle(Fondo, null, new Rect(0, 0, Ancho, Alto));
-        bool cortar = modo == Modo.EnL && (cogida < 0 || hueco[cogida] == 4);
+        bool cortar = modo == Modo.EnL && (cogida < 0 || cogida == suelta || hueco[cogida] == 4);
         foreach (int v in Orden())
         {
             if (v == cogida && destino >= 0) Hueco(d);
-            bool corte = cortar && hueco[v] != 4;
+            bool corte = cortar && hueco[v] != 4 && v != suelta;
             if (corte) d.PushClip(new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(donde[v]), new RectangleGeometry(Mordisco(), 16, 16)));
             Ventana(d, v);
             if (corte) d.Pop();
         }
         if (panel) PintarPanel(d);
+        if (escena == Escena.Mayus) Tecla(d);
         if (puntero is { } p)
         {
             d.PushTransform(new TranslateTransform(p.X, p.Y));
@@ -265,6 +339,16 @@ class Escenario : FrameworkElement
         }
         d.Pop();
         d.Pop();
+    }
+
+    /// La tecla Mayús, encendida mientras está pulsada.
+    void Tecla(DrawingContext d)
+    {
+        var t = new FormattedText("⇧ Mayús", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI Semibold"), 52, Mayus ? Letra : Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        var r = new Rect((Ancho - t.Width) / 2 - 36, Alto - 150, t.Width + 72, 104);
+        if (Mayus) r.Offset(0, 6); else d.DrawRoundedRectangle(Letra, null, new Rect(r.X, r.Y + 10, r.Width, r.Height), 18, 18);
+        d.DrawRoundedRectangle(Mayus ? Naranja : Papel, new Pen(Mayus ? Brushes.White : Trozo, 4), r, 18, 18);
+        d.DrawText(t, new P(r.X + 36, r.Y + (r.Height - t.Height) / 2));
     }
 
     void Hueco(DrawingContext d)
@@ -291,7 +375,7 @@ class Escenario : FrameworkElement
         d.DrawLine(lapiz, new P(x - 110, y), new P(x - 90, y));
         // Renglones: en L, cada uno empieza y acaba donde le deja la ventana central.
         var h = Mordisco();
-        bool rodea = modo == Modo.EnL && hueco[v] != 4 && v != cogida;
+        bool rodea = modo == Modo.EnL && hueco[v] != 4 && v != cogida && v != suelta;
         double[] largos = [.92, .78, .86, .6, .9, .72, .4];
         int n = 0;
         for (double f = r.Y + Titulo + 26; f < r.Bottom - 26; f += 42, n++)

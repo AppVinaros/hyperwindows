@@ -145,23 +145,17 @@
           <CheckBox x:Name="inicio" Style="{StaticResource Interruptor}" Content="Iniciar con Windows" Tag="Arranca en segundo plano, junto al reloj."/>
 
           <TextBlock Text="Cómo colocar las ventanas" Style="{StaticResource Grupo}"/>
-          <Border Style="{StaticResource Tarjeta}">
-            <Grid>
-              <Grid.Resources>
-                <Style TargetType="TextBlock" BasedOn="{StaticResource Nota}"><Setter Property="Margin" Value="0,5"/></Style>
-                <Style x:Key="Gesto" TargetType="TextBlock"><Setter Property="Margin" Value="0,5,20,5"/><Setter Property="FontSize" Value="12.5"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-              </Grid.Resources>
-              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
-              <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-              <TextBlock Text="Arrastrar" Style="{StaticResource Gesto}"/>
-              <TextBlock Grid.Column="1" Text="Se ilumina el hueco donde va a caer. Si está ocupado, las dos se cambian el sitio."/>
-              <TextBlock Grid.Row="1" Text="Mayús + arrastrar" Style="{StaticResource Gesto}"/>
-              <TextBlock Grid.Row="1" Grid.Column="1" Text="Mete en la distribución una ventana que no estaba."/>
-              <TextBlock Grid.Row="2" Text="Ctrl + arrastrar" Style="{StaticResource Gesto}"/>
-              <TextBlock Grid.Row="2" Grid.Column="1" Text="La deja justo donde la sueltes."/>
-              <TextBlock Grid.Row="3" Text="Botón de maximizar" Style="{StaticResource Gesto}"/>
-              <TextBlock Grid.Row="3" Grid.Column="1" Text="Deja el ratón encima y elige el hueco en el dibujo."/>
-            </Grid>
+          <Border Style="{StaticResource Tarjeta}" Padding="16">
+            <StackPanel>
+              <WrapPanel Margin="0,0,0,8">
+                <RadioButton x:Name="verArrastrar" GroupName="gesto" Content="Arrastrar" Margin="0,0,24,0"/>
+                <RadioButton x:Name="verMayus" GroupName="gesto" Content="Mayús + arrastrar" Margin="0,0,24,0"/>
+                <RadioButton x:Name="verPanel" GroupName="gesto" Content="Botón de maximizar"/>
+              </WrapPanel>
+              <TextBlock x:Name="gesto" Style="{StaticResource Nota}" Height="36" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite"/>
+              <l:Demostracion x:Name="demo" AltoEscenario="270"/>
+              <TextBlock Style="{StaticResource Nota}" Margin="0,12,0,0" Text="Con Ctrl + arrastrar, la ventana central se queda justo donde la sueltes."/>
+            </StackPanel>
           </Border>
           <Button Content="Ver el tutorial" Margin="0,8,0,0" Click="AlVerTutorial"/>
         </StackPanel>
