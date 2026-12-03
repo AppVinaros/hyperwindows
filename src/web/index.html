@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Terminal</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<link rel="stylesheet" href="xterm.css">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0c0c0c;color:#ccc}
+  #motor{position:absolute;inset:0;opacity:0;pointer-events:none;overflow:hidden}
+  #vista{position:absolute;inset:0;cursor:text;user-select:none;font:16px/19px "Cascadia Mono",Consolas,monospace;font-variant-ligatures:none}
+  .f{position:absolute;white-space:pre}
+  .f span{display:inline-block;height:100%;vertical-align:top}
+  #cursor{position:absolute;box-sizing:border-box;pointer-events:none}
+  #cursor.si{border-left:2px solid #fff;animation:p 1.06s steps(1) infinite}
+  #cursor.no{border:1px solid #888}
+  @keyframes p{50%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){#cursor.si{animation:none}}
+  #abajo{position:absolute;display:none;border:0;border-radius:6px;padding:6px 12px;background:#0067b8;color:#fff;font:13px "Segoe UI",sans-serif;cursor:pointer}
+  #abajo:hover{background:#005a9e}
+</style></head>
+<body><div id="motor"></div><div id="vista"></div><div id="cursor"></div><button id="abajo" tabindex="-1">Ir al final</button>
+<script src="xterm.js"></script><script src="addon-unicode11.js"></script><script src="flujo.js"></script><script src="pintar.js"></script><script src="terminal.js"></script>
+</body></html>

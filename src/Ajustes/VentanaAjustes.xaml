@@ -1,0 +1,312 @@
+<Window x:Class="HyperWindows.VentanaAjustes" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:HyperWindows"
+        Title="HyperWindows" Width="900" Height="680" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterScreen" Icon="/HyperWindows;component/icono.png" FontSize="14">
+  <Window.Resources>
+    <Style x:Key="Titulo" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="28"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,0,0,24"/>
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level1"/>
+    </Style>
+    <Style x:Key="Grupo" TargetType="TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,24,0,8"/>
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
+    </Style>
+    <Style x:Key="Nota" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="LineHeight" Value="18"/>
+    </Style>
+    <Style x:Key="Tarjeta" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Padding" Value="16,12"/>
+      <Setter Property="Margin" Value="0,0,0,4"/>
+    </Style>
+
+    <Style x:Key="Foco">
+      <Setter Property="Control.Template">
+        <Setter.Value>
+          <ControlTemplate>
+            <Rectangle Margin="-3" RadiusX="8" RadiusY="8" StrokeThickness="2" Stroke="{DynamicResource TextFillColorPrimaryBrush}"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Fila completa pulsable: Content es el título y Tag la explicación. -->
+    <Style x:Key="Interruptor" TargetType="CheckBox">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="0,0,0,4"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="caja" Style="{StaticResource Tarjeta}" Margin="0">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                  <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="nota" Text="{TemplateBinding Tag}" Style="{StaticResource Nota}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Border x:Name="via" Grid.Column="1" Width="42" Height="22" CornerRadius="11" BorderThickness="1" VerticalAlignment="Center"
+                        Background="Transparent" BorderBrush="{DynamicResource TextFillColorSecondaryBrush}">
+                  <Ellipse x:Name="bola" Width="12" Height="12" HorizontalAlignment="Left" Margin="4,0" Fill="{DynamicResource TextFillColorSecondaryBrush}"/>
+                </Border>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="nota" Property="Visibility" Value="Collapsed"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="caja" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="caja" Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="via" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                <Setter TargetName="via" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                <Setter TargetName="bola" Property="Fill" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                <Setter TargetName="bola" Property="HorizontalAlignment" Value="Right"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="caja" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Opcion" TargetType="RadioButton">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="caja" CornerRadius="6" BorderThickness="2" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" Padding="12">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="caja" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="caja" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Seccion" TargetType="ScrollViewer">
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="Padding" Value="32,28,32,32"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Visibility" Value="Collapsed"/>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="216"/><ColumnDefinition/></Grid.ColumnDefinitions>
+
+    <DockPanel Margin="12,20,0,16">
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,20">
+        <Image Source="/HyperWindows;component/icono.png" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <TextBlock Text="HyperWindows" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+      </StackPanel>
+      <TextBlock DockPanel.Dock="Bottom" Text="Creado por App Vinaròs" Style="{StaticResource Nota}" Margin="12,0,0,0"/>
+      <ListBox x:Name="menu" Background="Transparent" BorderThickness="0" SelectionChanged="AlElegirSeccion" AutomationProperties.Name="Secciones">
+        <ListBoxItem Content="Inicio"/>
+        <ListBoxItem Content="Distribución"/>
+        <ListBoxItem Content="Aplicaciones"/>
+        <ListBoxItem Content="Atajos"/>
+        <ListBoxItem Content="Acerca de"/>
+      </ListBox>
+    </DockPanel>
+
+    <Grid x:Name="secciones" Grid.Column="1">
+      <ScrollViewer Style="{StaticResource Seccion}">
+        <StackPanel MaxWidth="640">
+          <TextBlock Text="Inicio" Style="{StaticResource Titulo}"/>
+          <Border Style="{StaticResource Tarjeta}" Padding="20" Margin="0,0,0,8">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="208"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <l:Maqueta x:Name="maquetaInicio" Width="208" Height="117" Pieza="{DynamicResource ControlStrongFillColorDefaultBrush}"/>
+              <StackPanel Grid.Column="1" Margin="24,0,0,0" VerticalAlignment="Center">
+                <TextBlock x:Name="estado" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock x:Name="estadoNota" Style="{StaticResource Nota}" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <CheckBox x:Name="activo" Style="{StaticResource Interruptor}" Content="HyperWindows activo" Tag="Si lo apagas, cada ventana vuelve a su sitio y no se toca ninguna más."/>
+          <CheckBox x:Name="inicio" Style="{StaticResource Interruptor}" Content="Iniciar con Windows" Tag="Arranca en segundo plano, junto al reloj."/>
+
+          <TextBlock Text="Cómo colocar las ventanas" Style="{StaticResource Grupo}"/>
+          <Border Style="{StaticResource Tarjeta}">
+            <Grid>
+              <Grid.Resources>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Nota}"><Setter Property="Margin" Value="0,5"/></Style>
+                <Style x:Key="Gesto" TargetType="TextBlock"><Setter Property="Margin" Value="0,5,20,5"/><Setter Property="FontSize" Value="12.5"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+              </Grid.Resources>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+              <TextBlock Text="Arrastrar" Style="{StaticResource Gesto}"/>
+              <TextBlock Grid.Column="1" Text="Se ilumina el hueco donde va a caer. Si está ocupado, las dos se cambian el sitio."/>
+              <TextBlock Grid.Row="1" Text="Mayús + arrastrar" Style="{StaticResource Gesto}"/>
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="Mete en la distribución una ventana que no estaba."/>
+              <TextBlock Grid.Row="2" Text="Ctrl + arrastrar" Style="{StaticResource Gesto}"/>
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="La deja justo donde la sueltes."/>
+              <TextBlock Grid.Row="3" Text="Botón de maximizar" Style="{StaticResource Gesto}"/>
+              <TextBlock Grid.Row="3" Grid.Column="1" Text="Deja el ratón encima y elige el hueco en el dibujo."/>
+            </Grid>
+          </Border>
+          <Button Content="Ver el tutorial" Margin="0,8,0,0" Click="AlVerTutorial"/>
+        </StackPanel>
+      </ScrollViewer>
+
+      <ScrollViewer Style="{StaticResource Seccion}">
+        <StackPanel MaxWidth="640">
+          <TextBlock Text="Distribución" Style="{StaticResource Titulo}"/>
+          <UniformGrid Columns="3" Margin="-4,0,-4,0">
+            <RadioButton x:Name="enL" Style="{StaticResource Opcion}" GroupName="modo" Margin="4,0" AutomationProperties.Name="En L: la central corta las esquinas">
+              <StackPanel>
+                <l:Maqueta x:Name="m1" Modo="EnL" Height="92" Pieza="{DynamicResource ControlStrongFillColorDefaultBrush}"/>
+                <TextBlock Text="En L" FontWeight="SemiBold" Margin="0,12,0,2"/>
+                <TextBlock Text="La central corta las esquinas" Style="{StaticResource Nota}"/>
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="molinete" Style="{StaticResource Opcion}" GroupName="modo" Margin="4,0" AutomationProperties.Name="Molinete: giran alrededor de la central">
+              <StackPanel>
+                <l:Maqueta x:Name="m2" Modo="Molinete" Height="92" Pieza="{DynamicResource ControlStrongFillColorDefaultBrush}"/>
+                <TextBlock Text="Molinete" FontWeight="SemiBold" Margin="0,12,0,2"/>
+                <TextBlock Text="Giran alrededor de la central" Style="{StaticResource Nota}"/>
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="columnas" Style="{StaticResource Opcion}" GroupName="modo" Margin="4,0" AutomationProperties.Name="Columnas: la central ocupa todo el alto">
+              <StackPanel>
+                <l:Maqueta x:Name="m3" Modo="Columnas" Height="92" Pieza="{DynamicResource ControlStrongFillColorDefaultBrush}"/>
+                <TextBlock Text="Columnas" FontWeight="SemiBold" Margin="0,12,0,2"/>
+                <TextBlock Text="La central ocupa todo el alto" Style="{StaticResource Nota}"/>
+              </StackPanel>
+            </RadioButton>
+          </UniformGrid>
+
+          <TextBlock Text="Comportamiento" Style="{StaticResource Grupo}"/>
+          <CheckBox x:Name="automatico" Style="{StaticResource Interruptor}" Content="Adaptar las ventanas solas" Tag="Cuando hay una en cada esquina y pones otra en el centro."/>
+          <CheckBox x:Name="huecos" Style="{StaticResource Interruptor}" Content="Iluminar los huecos al arrastrar" Tag="Enseña dónde va a caer la ventana antes de soltarla."/>
+          <CheckBox x:Name="panel" Style="{StaticResource Interruptor}" Content="Mostrar los huecos en el botón de maximizar" Tag="Aparecen junto al menú de diseños de Windows."/>
+
+          <TextBlock Text="Aspecto de la distribución en L" Style="{StaticResource Grupo}"/>
+          <Border Style="{StaticResource Tarjeta}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="200"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+              <TextBlock Text="Separación entre ventanas" VerticalAlignment="Center"/>
+              <Slider x:Name="separacion" Grid.Column="1" Maximum="24" SmallChange="2" LargeChange="4" TickFrequency="2" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="Separación entre ventanas, en píxeles"/>
+              <TextBlock x:Name="separacionTexto" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" Typography.NumeralAlignment="Tabular"/>
+            </Grid>
+          </Border>
+          <Border Style="{StaticResource Tarjeta}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="200"/></Grid.ColumnDefinitions>
+              <TextBlock Text="Contorno de las ventanas" VerticalAlignment="Center"/>
+              <ComboBox x:Name="contorno" Grid.Column="1" AutomationProperties.Name="Contorno de las ventanas">
+                <ComboBoxItem Content="Sin contorno"/>
+                <ComboBoxItem Content="Gris"/>
+                <ComboBoxItem Content="Color de Windows"/>
+                <ComboBoxItem Content="Naranja"/>
+              </ComboBox>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <ScrollViewer Style="{StaticResource Seccion}">
+        <StackPanel MaxWidth="640">
+          <TextBlock Text="Aplicaciones" Style="{StaticResource Titulo}"/>
+          <CheckBox x:Name="texto" Style="{StaticResource Interruptor}" Content="Recolocar el texto de Windows Terminal" Tag="El texto rodea a la ventana central en lugar de quedar tapado."/>
+          <CheckBox x:Name="otras" Style="{StaticResource Interruptor}" Content="Ajustar las demás al hueco libre" Tag="El navegador, el correo y el resto cambian de tamaño para que no se les tape nada. Si lo apagas, se recortan en L."/>
+          <Border Style="{StaticResource Tarjeta}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,24,0">
+                <TextBlock Text="Terminal en L"/>
+                <TextBlock Style="{StaticResource Nota}" Margin="0,2,0,0" Text="Una terminal propia de HyperWindows, con todos los colores."/>
+              </StackPanel>
+              <Button Grid.Column="1" Content="Abrir terminal" VerticalAlignment="Center" Click="AlAbrirTerminal"/>
+            </Grid>
+          </Border>
+
+          <TextBlock Text="No tocar estas aplicaciones" Style="{StaticResource Grupo}"/>
+          <Border Style="{StaticResource Tarjeta}">
+            <StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <ComboBox x:Name="abiertas" Margin="0,0,8,0" DropDownOpened="AlDesplegar" SelectionChanged="AlElegirAbierta" AutomationProperties.Name="Aplicaciones abiertas"/>
+                <TextBlock x:Name="pista" Text="Elige una aplicación abierta" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                <Button x:Name="excluir" Grid.Column="1" Content="Excluir" IsEnabled="False" Click="AlExcluir"/>
+              </Grid>
+              <TextBlock x:Name="sinExcluidas" Style="{StaticResource Nota}" Margin="0,12,0,0" Text="No hay ninguna excluida: HyperWindows puede mover todas."/>
+              <ItemsControl x:Name="excluidas" Margin="0,8,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Margin="0,4,0,0">
+                      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                      <Button Grid.Column="1" Content="Quitar" Tag="{Binding}" Click="AlQuitar" AutomationProperties.Name="{Binding StringFormat=Quitar {0}}"/>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <ScrollViewer Style="{StaticResource Seccion}">
+        <StackPanel MaxWidth="640">
+          <TextBlock Text="Atajos" Style="{StaticResource Titulo}"/>
+          <Border Style="{StaticResource Tarjeta}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                <TextBlock Text="Centrar o soltar la ventana activa"/>
+                <TextBlock x:Name="ocupado1" Style="{StaticResource Nota}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="Otro programa ya usa este atajo. Elige otro."/>
+              </StackPanel>
+              <Button x:Name="atajo1" Grid.Column="1" MinWidth="176" VerticalAlignment="Center" Click="AlGrabar"/>
+            </Grid>
+          </Border>
+          <Border Style="{StaticResource Tarjeta}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                <TextBlock Text="Pasar a la siguiente distribución"/>
+                <TextBlock x:Name="ocupado2" Style="{StaticResource Nota}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="Otro programa ya usa este atajo. Elige otro."/>
+              </StackPanel>
+              <Button x:Name="atajo2" Grid.Column="1" MinWidth="176" VerticalAlignment="Center" Click="AlGrabar"/>
+            </Grid>
+          </Border>
+          <TextBlock x:Name="ayudaAtajo" Style="{StaticResource Nota}" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+      </ScrollViewer>
+
+      <ScrollViewer Style="{StaticResource Seccion}">
+        <StackPanel MaxWidth="640">
+          <TextBlock Text="Acerca de" Style="{StaticResource Titulo}"/>
+          <StackPanel Orientation="Horizontal">
+            <Image Source="/HyperWindows;component/icono.png" Width="72" Height="72" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="HyperWindows" FontSize="20" FontWeight="SemiBold"/>
+              <TextBlock x:Name="version" Style="{StaticResource Nota}"/>
+            </StackPanel>
+          </StackPanel>
+          <TextBlock Margin="0,24,0,0" TextWrapping="Wrap" LineHeight="22" Text="Adapta las ventanas de detrás a la que pones en el centro, para trabajar con muchas a la vez sin perder ninguna de vista."/>
+          <TextBlock Margin="0,16,0,0">Creado por <Hyperlink NavigateUri="https://appvinaros.com" RequestNavigate="AlAbrirWeb">App Vinaròs</Hyperlink></TextBlock>
+          <TextBlock Style="{StaticResource Nota}" Margin="0,24,0,0" Text="Las ventanas abiertas como administrador no se pueden mover: Windows no lo permite."/>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</Window>

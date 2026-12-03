@@ -1,0 +1,33 @@
+<Window x:Class="HyperWindows.Bienvenida" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:HyperWindows"
+        Title="Bienvenida a HyperWindows" Width="760" SizeToContent="Height" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen" Icon="/HyperWindows;component/icono.png" FontSize="14">
+  <StackPanel Margin="32,24,32,24">
+    <l:Escenario x:Name="escenario" Height="386" HorizontalAlignment="Stretch" AutomationProperties.Name="Demostración en un escritorio en miniatura"/>
+
+    <Grid Height="150" Margin="0,24,0,0">
+      <StackPanel>
+        <TextBlock x:Name="titulo" FontSize="26" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1" AutomationProperties.LiveSetting="Polite"/>
+        <TextBlock x:Name="texto" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" MaxWidth="620" HorizontalAlignment="Left"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <StackPanel x:Name="formas" Orientation="Horizontal" Margin="0,14,0,0">
+          <RadioButton x:Name="enL" GroupName="forma" Content="En L" Margin="0,0,24,0"/>
+          <RadioButton x:Name="molinete" GroupName="forma" Content="Molinete" Margin="0,0,24,0"/>
+          <RadioButton x:Name="columnas" GroupName="forma" Content="Columnas"/>
+        </StackPanel>
+        <CheckBox x:Name="inicio" Content="Iniciar HyperWindows con Windows" Margin="0,14,0,0"/>
+      </StackPanel>
+    </Grid>
+
+    <Grid Margin="0,8,0,0">
+      <Button x:Name="saltar" Content="Saltar" HorizontalAlignment="Left" MinWidth="96" MinHeight="36" IsCancel="True" Click="AlSaltar"/>
+      <TextBlock x:Name="paso" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="atras" Content="Atrás" MinWidth="96" MinHeight="36" Margin="0,0,8,0" Click="AlVolver"/>
+        <Button x:Name="siguiente" Content="Siguiente" MinWidth="128" MinHeight="36" IsDefault="True" Style="{DynamicResource AccentButtonStyle}" Click="AlSeguir"/>
+      </StackPanel>
+    </Grid>
+  </StackPanel>
+</Window>
