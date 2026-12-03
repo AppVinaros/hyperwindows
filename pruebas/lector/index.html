@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Lector en L (prototipo)</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#fbfaf7;color:#23211d}
+  #hoja{position:absolute;overflow:hidden;font:18px/1.55 Georgia,serif;overflow-wrap:break-word;hyphens:auto}
+  #hoja h2{font:600 22px/1.2 "Segoe UI",sans-serif;margin:0 0 .5em}
+  #hoja p{margin:0 0 .8em}
+  #hoja .li{padding-left:1.2em;text-indent:-1.2em}
+  #hoja.izq .li{padding-left:0;text-indent:0}
+  #hoja .pre{font:14px/1.5 "Cascadia Mono",Consolas,monospace;white-space:pre-wrap;hyphens:none}
+  #central{position:absolute;background:#555}
+  #datos{display:none}
+</style></head>
+<body><div id="hoja"></div><div id="central"></div><pre id="datos"></pre>
+<script>
+'use strict';
+// Reparte un texto en páginas con forma de L. Todo es local: el texto se genera aquí.
+const M = 24, hoja = document.getElementById('hoja'), central = document.getElementById('central');
+const CORTES = {
+  arribaIzq: { x1: 472, y1: 163, x2: 956, y2: 425 }, arribaDer: { x1: 0, y1: 163, x2: 484, y2: 425 },
+  abajoIzq: { x1: 472, y1: 0, x2: 956, y2: 175 }, abajoDer: { x1: 0, y1: 0, x2: 484, y2: 175 },
+};
+const FRASES = ['La ventana central se queda delante y las demás se apartan para dejarle sitio.', 'El texto baja por el brazo estrecho cuando ya no cabe a lo ancho.',
+  'Cada página tiene la misma forma que la ventana, así que nada queda escondido.', 'Al pasar de página se sigue justo en la palabra siguiente.',
+  'Una línea demasiado corta cansa la vista, y una demasiado larga hace perder el renglón.'];
+const lista = [];
+for (let s = 1; s <= 8; s++) {
+  const pon = (t, k, x) => { const e = document.createElement(t); e.className = k; e.textContent = x; lista.push(e); };
+  pon('h2', '', `${s}. Apartado de ejemplo`);
+  for (let p = 0; p < 3; p++) pon('p', '', Array.from({ length: 3 + (s + p) % 5 }, (_, i) => FRASES[(s * 3 + p + i) % 5]).join(' '));
+  for (let i = 0; i < 3; i++) pon('p', 'li', '•  ' + FRASES[(s + i) % 5]);
+  pon('p', 'pre', 'function tramo(fila) {\n  return fila < corte.y1 ? ancho : anchoEstrecho;\n}');
+}
+
+function forma(corte) {
+  const W = innerWidth - 2 * M, H = innerHeight - 2 * M;
+  hoja.style.cssText = `left:${M}px;top:${M}px;width:${W}px;height:${H}px`;
+  const x1 = Math.max(0, corte.x1 - M - 12), x2 = Math.min(W, corte.x2 - M + 12), y1 = Math.max(0, corte.y1 - M - 6), y2 = Math.min(H, corte.y2 - M + 6);
+  const dcha = x1 >= W - x2, n = dcha ? x1 : W - x2, h = document.createElement('div');
+  h.style.cssText = `float:${dcha ? 'right' : 'left'};width:${W - n}px;height:${y2}px;shape-outside:inset(${y1}px 0 0 0)`;
+  hoja.classList.toggle('izq', !dcha); // junto a un flotante a la izquierda, la sangría negativa se metería debajo
+  return { limite: M + H, hueco: h };
+}
+// Nodo de texto y posición del carácter «k» de un bloque. Aquí cada bloque es un solo nodo de texto.
+function noCabe(e, limite) {
+  const n = e.firstChild, r = document.createRange();
+  const sale = i => { r.setStart(n, i); r.setEnd(n, i + 1); const q = [...r.getClientRects()].at(-1); return !!q && q.bottom > limite + 1; };
+  if (!sale(n.data.length - 1)) return -1;
+  let a = 0, b = n.data.length - 1;
+  while (a < b) { const m = (a + b) >> 1; if (sale(m)) b = m; else a = m + 1; }
+  while (a > 0 && !/\s/.test(n.data[a - 1])) a--;
+  return a;
+}
+function pagina(corte, { b, c }) {
+  const f = forma(corte);
+  hoja.replaceChildren(f.hueco);
+  let puestos = 0;
+  for (; b < lista.length; b++, c = 0) {
+    const e = lista[b].cloneNode(true);
+    if (c) { e.textContent = e.textContent.slice(c); e.style.textIndent = 0; }
+    hoja.append(e);
+    const k = noCabe(e, f.limite);
+    if (k < 0) { puestos++; continue; }
+    if (k > 0) { e.textContent = e.textContent.slice(0, k); return { b, c: c + k }; }
+    e.remove();
+    const u = hoja.lastElementChild;
+    if (puestos > 1 && u.tagName === 'H2') { u.remove(); return { b: b - 1, c: 0 }; }
+    return puestos ? { b, c: 0 } : { error: 'no cabe ni una línea' };
+  }
+  return null;
+}
+const ver = new URLSearchParams(location.search).get('esquina') || 'arribaIzq', letras = s => s.replace(/\s+/g, '').length;
+const total = letras(lista.map(e => e.textContent).join('')), datos = {};
+for (const [nombre, c] of Object.entries(CORTES)) {
+  let ini = { b: 0, c: 0 }, paginas = 0, tapadas = 0, cortadas = 0, texto = '', ms = 0, error;
+  while (ini && paginas < 200) {
+    const t = performance.now(), sig = pagina(c, ini);
+    ms = Math.max(ms, performance.now() - t); paginas++;
+    const limite = hoja.getBoundingClientRect().bottom + 2, w = document.createTreeWalker(hoja, 4), r = document.createRange();
+    while (w.nextNode()) {
+      texto += w.currentNode.data; r.selectNodeContents(w.currentNode);
+      for (const q of r.getClientRects()) {
+        if (q.width < 2) continue;
+        if (q.right > c.x1 + 1 && q.left < c.x2 - 1 && q.bottom > c.y1 + 1 && q.top < c.y2 - 1) tapadas++;
+        if (q.bottom > limite) cortadas++;
+      }
+    }
+    if (sig?.error) { error = sig.error; break; }
+    ini = sig;
+  }
+  datos[nombre] = { paginas, tapadas, cortadas, perdidas: total - letras(texto), ms: Math.round(ms), error };
+}
+document.getElementById('datos').textContent = JSON.stringify({ ancho: innerWidth, alto: innerHeight, datos }, null, 1);
+const c = CORTES[ver];
+pagina(c, pagina(c, { b: 0, c: 0 }));
+central.style.cssText = `left:${c.x1}px;top:${c.y1}px;width:${c.x2 - c.x1}px;height:${c.y2 - c.y1}px`;
+</script></body></html>
