@@ -1,21 +1,48 @@
 # HyperWindows
 
-Adapta las ventanas de detrás a la que pones en el centro. Para Windows 11. Creado por [App Vinaròs](https://appvinaros.com).
+Pon una ventana en el centro y las de detrás se adaptan a su forma, para que no pierdas ninguna de vista. Para Windows 11 de 64 bits.
 
-Con una ventana en cada esquina y otra en el centro, las cuatro de detrás toman forma de L alrededor de la central. También hay otras dos distribuciones: molinete y columnas.
+![Una ventana entra en el centro y las cuatro de las esquinas toman forma de L a su alrededor](docs/adaptar.gif)
 
-## Uso
+**[Descargar la última versión](https://github.com/AppVinaros/hyperwindows/releases/latest)**: abre `HyperWindows-Instalador.exe`. No pide permisos de administrador. Como no lleva firma digital, Windows puede avisar de «editor desconocido»: pulsa «Más información» y «Ejecutar de todas formas».
+
+## Cómo se usa
+
+Coloca una ventana en cada esquina y otra en el centro: se adaptan solas. A partir de ahí puedes cambiarlas de sitio.
+
+### Arrastrar para cambiar de hueco
+
+Al mover una ventana del grupo se ilumina el hueco donde va a caer. Si está ocupado, las dos se cambian el sitio.
+
+![La ventana central se arrastra a la esquina de arriba a la derecha y se cambia con la que había](docs/arrastrar.gif)
+
+### Mayús + arrastrar para meter una ventana nueva
+
+Si la ventana no está en el grupo, mantén pulsada Mayús mientras la arrastras. Sin la tecla no se ilumina ningún hueco.
+
+![Con la tecla Mayús pulsada, una ventana suelta se arrastra al hueco libre y toma forma de L](docs/mayus.gif)
+
+### Elegir el hueco desde el botón de maximizar
+
+Deja el ratón encima del botón y pulsa en el dibujo el hueco que quieras.
+
+![Al dejar el ratón en el botón de maximizar sale un dibujo con los huecos, y al pulsar uno la ventana se coloca](docs/maximizar.gif)
+
+### Tres distribuciones
+
+En L, molinete y columnas. Se cambian en los ajustes o con Ctrl+Alt+D.
+
+![Las mismas cinco ventanas en L, en molinete y en columnas](docs/distribuciones.gif)
+
+### Atajos
 
 | Gesto | Qué hace |
 | --- | --- |
-| Arrastrar una ventana del grupo | Se ilumina el hueco donde va a caer; si está ocupado, se cambian el sitio |
-| Mayús + arrastrar | Mete en la distribución una ventana que no estaba |
-| Ctrl + arrastrar | La deja justo donde la sueltes |
-| Ratón sobre el botón de maximizar | Muestra los huecos para elegir uno |
+| Ctrl + arrastrar | Deja la ventana central justo donde la sueltes |
 | Ctrl+Alt+C | Centra o suelta la ventana activa |
 | Ctrl+Alt+D | Pasa a la siguiente distribución |
 
-El tutorial sale la primera vez que se abre. Las mismas animaciones, enteras o paso a paso, están en los ajustes, en «Inicio». Los ajustes están en el icono junto al reloj.
+Los ajustes están en el icono junto al reloj. En «Inicio» puedes ver estas animaciones paso a paso y repetir el tutorial.
 
 ## Qué hace con cada aplicación
 
@@ -48,6 +75,16 @@ $env:ESQ = 2; pruebas\bin\p\Pruebas.exe $exe EnL   # arrastrar a los huecos
 pruebas\instalador.ps1                             # instalar, actualizar y desinstalar
 ```
 
+## Animaciones del README
+
+Si cambia la miniatura del tutorial, hay que volver a sacarlas. Se graban en un escritorio oculto y hace falta Python con Pillow.
+
+```powershell
+dotnet build pruebas/animaciones -c Release -o pruebas/bin/animaciones
+python pruebas/oculto.py pruebas/bin/animaciones.txt pruebas/bin/animaciones/Animaciones.exe pruebas/bin/cuadros
+python pruebas/animaciones/gif.py pruebas/bin/cuadros docs
+```
+
 ## Código
 
 | Archivo | Contenido |
@@ -57,6 +94,7 @@ pruebas\instalador.ps1                             # instalar, actualizar y desi
 | `src/Guia.cs`, `PanelAcople.cs`, `Tirador.cs`, `Fondo.cs` | Hueco iluminado, panel de maximizar, barra para redimensionar y contorno |
 | `src/Terminal/`, `src/web/` | Terminal propia y capa que recoloca el texto de Windows Terminal |
 | `src/Ajustes/` | Ventana de ajustes y tutorial |
+| `pruebas/animaciones/` | Saca los GIF de `docs/` con el mismo dibujo del tutorial |
 
 ## Publicar una versión
 
@@ -66,3 +104,5 @@ Cambia `<Version>` en `src/HyperWindows.csproj`, escribe las novedades en `NOTAS
 git tag v1.0.1
 git push origin main v1.0.1
 ```
+
+Creado por [App Vinaròs](https://appvinaros.com).
