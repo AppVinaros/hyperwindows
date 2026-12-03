@@ -54,3 +54,12 @@ pruebas\instalador.ps1                             # instalar, actualizar y desi
 | `src/Guia.cs`, `PanelAcople.cs`, `Tirador.cs`, `Fondo.cs` | Hueco iluminado, panel de maximizar, barra para redimensionar y contorno |
 | `src/Terminal/`, `src/web/` | Terminal propia y capa que recoloca el texto de Windows Terminal |
 | `src/Ajustes/` | Ventana de ajustes y tutorial |
+
+## Publicar una versión
+
+Cambia `<Version>` en `src/HyperWindows.csproj`, escribe las novedades en `NOTAS.md` y sube la etiqueta. GitHub compila el instalador y lo pone en Releases.
+
+```powershell
+git tag v1.0.1
+git push origin main v1.0.1
+```

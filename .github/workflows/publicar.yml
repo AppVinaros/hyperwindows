@@ -1,0 +1,39 @@
+# Al subir una etiqueta vX.Y.Z, compila el instalador y lo publica en Releases.
+name: Publicar versión
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Comprobar que la etiqueta coincide con la versión del programa
+        shell: powershell
+        run: |
+          $v = ([xml](Get-Content src/HyperWindows.csproj)).Project.PropertyGroup.Version
+          if ("v$v".Trim() -ne $env:GITHUB_REF_NAME) { throw "La etiqueta es $env:GITHUB_REF_NAME y el programa v$v" }
+      - name: Inno Setup
+        shell: powershell
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Crear el instalador
+        shell: powershell
+        run: .\crear-instalador.ps1
+      - name: Probar el instalador (informativo)
+        shell: powershell
+        continue-on-error: true
+        timeout-minutes: 5
+        run: .\pruebas\instalador.ps1
+      - name: Publicar
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME salida/HyperWindows-Instalador.exe --title "HyperWindows $($env:GITHUB_REF_NAME.Substring(1))" --notes-file NOTAS.md --verify-tag
+          exit $LASTEXITCODE
