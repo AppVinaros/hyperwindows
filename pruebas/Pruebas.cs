@@ -81,7 +81,7 @@ static class P {
  static void Raton(Point p){ Cursor.Position=p; for(int i=0;i<10;i++){mouse_event(1,i%2==0?1:-1,0,0,0);Esp(15);} }
  static bool Panel(out Rectangle r){ var h=FindWindowW(null,"HyperWindows.Panel"); GetWindowRect(h,out var q); r=Rectangle.FromLTRB(q.L,q.T,q.Rr,q.B); return h!=0&&IsWindowVisible(h); }
  static void Clic(){ mouse_event(2,0,0,0,0);Esp(40);mouse_event(4,0,0,0,0); }
- [STAThread] static int Main(string[] a){ ApplicationConfiguration.Initialize();
+ [STAThread] static int Main(string[] a){ if(Environment.GetEnvironmentVariable("OCULTO")==null&&Environment.GetEnvironmentVariable("RATON")!="1"){ Console.WriteLine("Esta prueba mueve el ratón. Usa pruebas/oculto.py o pon RATON=1 si el PC está libre."); return 1; } ApplicationConfiguration.Initialize();
   A=Screen.AllScreens.First(s=>!s.Primary).WorkingArea; int w=A.Width/2,h=A.Height/2;
   var q=new Rectangle[]{new(A.X,A.Y,w,h),new(A.X+w,A.Y,w,h),new(A.X+w,A.Y+h,w,h),new(A.X,A.Y+h,w,h)};
   Color[] col=[Color.SteelBlue,Color.SeaGreen,Color.IndianRed,Color.Goldenrod,Color.DimGray];

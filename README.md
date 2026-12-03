@@ -20,7 +20,8 @@ El tutorial sale la primera vez que se abre. Los ajustes están en el icono junt
 ## Qué hace con cada aplicación
 
 - **Windows Terminal y la terminal propia**: el texto rodea a la ventana central. En Windows Terminal se ve con 16 colores y no funciona con paneles divididos.
-- **El resto**: la ventana se queda a un lado de la central y sus vecinas ocupan el sitio que deja. Si no cabe en ningún lado, se recorta en L.
+- **Chrome, Brave, Spotify y similares**: se doblan en L. La parte que queda junto a la central se ve más estrecha, pero entera, y responde al ratón.
+- **El resto** (Explorador, correo…): se corta en L; lo que cae bajo la central no se ve. En los ajustes se puede dejar en rectángulo.
 - **Ventanas abiertas como administrador**: Windows no deja moverlas.
 
 ## Compilar
@@ -38,6 +39,7 @@ La geometría se prueba sin abrir ventanas: `dotnet run --project pruebas/geomet
 Las demás mueven el ratón y abren ventanas en el monitor secundario, así que hay que dejar el PC quieto mientras duran.
 
 ```powershell
+$env:RATON = 1   # sin esto no arrancan
 dotnet build pruebas -c Release -o pruebas/bin/p
 $exe = "$PWD\publicado\HyperWindows.exe"
 pruebas\bin\p\Pruebas.exe $exe EnL

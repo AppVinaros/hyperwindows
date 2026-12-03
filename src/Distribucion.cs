@@ -172,6 +172,16 @@ static class Distribucion
         }
     }
 
+    /// Franja de la ventana que queda a la altura de la central, y el hueco en el que hay que estrecharla para que se vea entera.
+    /// Null si no es una L o si quedaría tan estrecha que no se leería.
+    public static (Rectangle Origen, Rectangle Destino)? Doblar(Rectangle r, Rectangle hueco)
+    {
+        var h = Rectangle.Intersect(r, hueco);
+        if (h.Width <= 0 || h.Height <= 0 || h.Height == r.Height || (h.Left > r.Left) == (h.Right < r.Right)) return null;
+        var d = h.Left > r.Left ? Rectangle.FromLTRB(r.Left, h.Top, h.Left, h.Bottom) : Rectangle.FromLTRB(h.Right, h.Top, r.Right, h.Bottom);
+        return d.Width < r.Width * 0.4 ? null : (Rectangle.FromLTRB(r.Left, h.Top, r.Right, h.Bottom), d);
+    }
+
     /// Lo que se ve de una ventana cortada por el hueco, en rectángulos que no se pisan.
     public static IEnumerable<Rectangle> Trozos(Rectangle r, Rectangle hueco)
     {

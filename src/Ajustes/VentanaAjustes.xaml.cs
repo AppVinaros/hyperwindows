@@ -28,6 +28,7 @@ partial class VentanaAjustes : Window
         Enlazar(huecos, (a, v) => a with { Huecos = v });
         Enlazar(panel, (a, v) => a with { Panel = v });
         Enlazar(texto, (a, v) => a with { Texto = v });
+        Enlazar(doblar, (a, v) => a with { Doblar = v });
         Enlazar(otras, (a, v) => a with { Otras = v });
         foreach (var (b, m) in new[] { (enL, Modo.EnL), (molinete, Modo.Molinete), (columnas, Modo.Columnas) })
             b.Checked += (_, _) => Cambiar(a => a with { Modo = m });
@@ -63,6 +64,7 @@ partial class VentanaAjustes : Window
         huecos.IsChecked = a.Huecos;
         panel.IsChecked = a.Panel;
         texto.IsChecked = a.Texto;
+        doblar.IsChecked = a.Doblar;
         otras.IsChecked = a.Otras;
         enL.IsChecked = a.Modo == Modo.EnL;
         molinete.IsChecked = a.Modo == Modo.Molinete;

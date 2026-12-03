@@ -8,7 +8,7 @@ enum Contorno { Ninguno, Gris, Windows, Naranja }
 
 record Ajustes(
     bool Activo = true, Modo Modo = Modo.EnL, bool Automatico = true, bool Huecos = true, bool Panel = true,
-    bool Texto = true, bool Otras = true, int Separacion = 8, Contorno Contorno = Contorno.Gris,
+    bool Texto = true, bool Otras = false, bool Doblar = true, int Separacion = 8, Contorno Contorno = Contorno.Gris,
     Keys AtajoCentrar = Keys.Control | Keys.Alt | Keys.C, Keys AtajoDistribucion = Keys.Control | Keys.Alt | Keys.D,
     string[]? Excluidas = null, bool TutorialVisto = false)
 {

@@ -57,7 +57,7 @@ class Programa : ApplicationContext
     {
         (Ajustes, this.prueba) = (a, prueba);
         Aspecto(a);
-        motor = new Motor(a.Modo) { Activo = a.Activo, AdaptarTexto = a.Texto, AjustarOtras = a.Otras, Huecos = a.Huecos, Automatico = a.Automatico };
+        motor = new Motor(a.Modo) { Activo = a.Activo, AdaptarTexto = a.Texto, AjustarOtras = a.Otras, DoblarOtras = a.Doblar, Huecos = a.Huecos, Automatico = a.Automatico };
         panel = new PanelAcople(motor) { Activo = a.Activo && a.Panel };
         tirador = new Tirador(motor);
 
@@ -126,6 +126,7 @@ class Programa : ApplicationContext
         if (v.Modo != n.Modo) motor.CambiarModo(n.Modo);
         if (v.Texto != n.Texto) motor.AdaptarTexto = n.Texto;
         motor.AjustarOtras = n.Otras;
+        motor.DoblarOtras = n.Doblar;
         motor.Huecos = n.Huecos;
         if (v.Automatico != n.Automatico) motor.Automatico = n.Automatico;
         motor.Activo = n.Activo;
