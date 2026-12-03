@@ -19,7 +19,6 @@ class Sesion
     public Rectangle EsperadoCentro;
     public List<Miembro> Miembros = [];
     public Fondo? Fondo;         // solo en L
-    public Dictionary<nint, Doblez> Dobleces = []; // en L: la franja estrechada de cada aplicación
     public int[]? Lados;         // en L: a qué lado de la central está cada esquina (ver Encajar)
 }
 
@@ -209,35 +208,8 @@ class Motor : IDisposable
         var vecinas = s.Miembros.Where(m => m.H != moviendo && Win32.IsWindowVisible(m.H) && !Win32.IsIconic(m.H) && !Win32.IsZoomed(m.H) && !Win32.Oculta(m.H))
             .Select(m => Win32.Marco(m.H)).ToList();
         (s.Fondo ??= new Fondo()).Seguir(s.Centro, vecinas, Separacion, area, vecinas.Count >= 4 && moviendo == 0);
-        PonerDobleces(s);
     }
-    static void QuitarFondo(Sesion s)
-    {
-        s.Fondo?.Dispose(); s.Fondo = null;
-        foreach (var d in s.Dobleces.Values) d.Dispose();
-        s.Dobleces.Clear();
-    }
-
-    /// Cómo se dobla una ventana ahora mismo, o null si no toca.
-    (Rectangle Origen, Rectangle Destino)? Doblada(nint h, nint centro) => !doblarOtras || !Win32.Doblable(h) ? null
-        : Doblar(Win32.Marco(h), Rectangle.Inflate(Win32.Marco(centro), Separacion, Separacion));
-
-    /// Las capas van justo debajo del fondo, una detrás de otra.
-    void PonerDobleces(Sesion s)
-    {
-        nint tras = s.Fondo!.Handle;
-        var puestas = new HashSet<nint>();
-        if (s.Fondo.Visible)
-            foreach (var m in s.Miembros)
-            {
-                if (m.H == moviendo || !Win32.IsWindowVisible(m.H) || Win32.IsIconic(m.H) || Win32.IsZoomed(m.H) || Win32.Oculta(m.H) || Doblada(m.H, s.Centro) is not { } d) continue;
-                if (!s.Dobleces.TryGetValue(m.H, out var capa)) s.Dobleces[m.H] = capa = new Doblez(m.H);
-                capa.Seguir(Win32.Marco(m.H), d.Origen, d.Destino, tras);
-                tras = capa.Handle;
-                puestas.Add(m.H);
-            }
-        foreach (var h in s.Dobleces.Keys.Where(h => !puestas.Contains(h)).ToList()) { s.Dobleces[h].Dispose(); s.Dobleces.Remove(h); }
-    }
+    static void QuitarFondo(Sesion s) { s.Fondo?.Dispose(); s.Fondo = null; }
 
     /// Quita a cada vecina el trozo que ocupa la central. Se llama también mientras se arrastra: no cambia tamaños.
     void Recortar()
@@ -247,7 +219,7 @@ class Motor : IDisposable
             if (!Win32.IsWindow(h) || !Win32.IsWindow(centro) || Win32.IsIconic(h) || Win32.IsIconic(centro)) continue;
             var w = Win32.Ventana(h);
             var hueco = Rectangle.Inflate(Win32.Marco(centro), Separacion, Separacion);
-            if (h == moviendo || Win32.IsZoomed(h) || Win32.IsZoomed(centro) || !hueco.IntersectsWith(w) || Doblada(h, centro) != null) hueco = Rectangle.Empty; // doblada se ve entera
+            if (h == moviendo || Win32.IsZoomed(h) || Win32.IsZoomed(centro) || !hueco.IntersectsWith(w)) hueco = Rectangle.Empty;
             var forma = hueco.IsEmpty ? (Size.Empty, Rectangle.Empty) : (w.Size, new Rectangle(hueco.X - w.X, hueco.Y - w.Y, hueco.Width, hueco.Height));
             if (formas.GetValueOrDefault(h) == forma) continue;
             if (Win32.Recortar(h, hueco)) formas[h] = forma;
@@ -334,14 +306,6 @@ class Motor : IDisposable
         Asentar();
     }
 
-    bool doblarOtras;
-    /// Los navegadores y similares ocupan su L entera, con la franja de al lado de la central estrechada.
-    public bool DoblarOtras
-    {
-        get => doblarOtras;
-        set { if (doblarOtras == value) return; doblarOtras = value; Refrescar(); }
-    }
-
     bool ajustarOtras = true;
     /// Las aplicaciones que no saben escribir en L se ajustan al mayor hueco libre, para que no se les tape nada.
     public bool AjustarOtras
@@ -352,7 +316,7 @@ class Motor : IDisposable
 
     Rectangle Sitio(Sesion s, nint h, Rectangle r, Rectangle centro)
     {
-        if (s.Modo != Modo.EnL || Win32.EsTerminal(h) || (doblarOtras && Win32.Doblable(h) && Doblar(r, Rectangle.Inflate(centro, Separacion, Separacion)) != null) || !ajustarOtras) return r;
+        if (s.Modo != Modo.EnL || !ajustarOtras || Win32.EsTerminal(h)) return r;
         return MayorLibre(r, Rectangle.Inflate(centro, Separacion, Separacion), MinimoUtil(h)) ?? r;
     }
 
@@ -363,7 +327,7 @@ class Motor : IDisposable
     Dictionary<Esquina, Rectangle>? Encaje(Sesion s, Rectangle area, Rectangle centro)
     {
         var l = s.Miembros.OrderBy(m => m.Esquina).ToList();
-        if (s.Modo != Modo.EnL || doblarOtras || !ajustarOtras || l.Count != 4 || l.DistinctBy(m => m.Esquina).Count() != 4 || l.Any(m => Win32.IsIconic(m.H))) return null;
+        if (s.Modo != Modo.EnL || !ajustarOtras || l.Count != 4 || l.DistinctBy(m => m.Esquina).Count() != 4 || l.Any(m => Win32.IsIconic(m.H))) return null;
         var piezas = l.Select(m =>
         {
             bool rigida = !Win32.EsTerminal(m.H);
@@ -591,7 +555,7 @@ class Motor : IDisposable
     }
 
     public IEnumerable<(nint Centro, Modo Modo, HashSet<nint> Grupo)> Grupos() =>
-        sesiones.Select(s => (s.Centro, s.Modo, s.Miembros.Select(m => m.H).Append(s.Fondo?.Handle ?? 0).Concat(s.Dobleces.Values.Select(d => d.Handle)).ToHashSet()));
+        sesiones.Select(s => (s.Centro, s.Modo, s.Miembros.Select(m => m.H).Append(s.Fondo?.Handle ?? 0).ToHashSet()));
 
     public void EmpezarEstirar(nint h) => moviendo = h;
 

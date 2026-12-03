@@ -31,7 +31,7 @@ static class Entrada
             return 0;
         }
         ApplicationConfiguration.Initialize();
-        var a = prueba ? new Ajustes(Modo: args[2] is "EnLR" or "EnLD" ? Modo.EnL : Enum.Parse<Modo>(args[2]), Otras: args[2] == "EnLR", Doblar: args[2] == "EnLD") : Ajustes.Leer();
+        var a = prueba ? new Ajustes(Modo: args[2] == "EnLR" ? Modo.EnL : Enum.Parse<Modo>(args[2]), Otras: args[2] == "EnLR") : Ajustes.Leer();
         var p = new Programa(a, prueba);
         if (!callado) p.Mostrar();
         Application.Run(p);

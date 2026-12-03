@@ -134,10 +134,6 @@ static class Win32
         return Clase(h).StartsWith("WindowsForms10") && Proceso(Pid(h)) == "HyperWindows";
     }
 
-    /// ¿Se le puede mandar el ratón desde la franja doblada? Los navegadores y las aplicaciones hechas con ellos, sí.
-    /// El Explorador y las demás solo atienden parte de los clics: esas se cortan.
-    public static bool Doblable(nint h) => Clase(h) == "Chrome_WidgetWin_1";
-
     /// Solo para pruebas: limita el programa a ventanas cuyo título empiece así.
     public static string? FiltroTitulo;
 

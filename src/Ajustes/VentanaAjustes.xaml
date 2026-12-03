@@ -227,8 +227,7 @@
         <StackPanel MaxWidth="640">
           <TextBlock Text="Aplicaciones" Style="{StaticResource Titulo}"/>
           <CheckBox x:Name="texto" Style="{StaticResource Interruptor}" Content="Recolocar el texto de Windows Terminal" Tag="El texto rodea a la ventana central en lugar de quedar tapado."/>
-          <CheckBox x:Name="doblar" Style="{StaticResource Interruptor}" Content="Doblar los navegadores en L" Tag="Chrome, Brave, Spotify y similares se ven enteros: la parte que queda junto a la central se estrecha."/>
-          <CheckBox x:Name="otras" Style="{StaticResource Interruptor}" Content="Dejar las demás en rectángulo" Tag="El Explorador, el correo y el resto se cortan en L, y lo que cae bajo la central no se ve. Si lo enciendes, se encogen a un lado para que se vea todo."/>
+          <CheckBox x:Name="otras" Style="{StaticResource Interruptor}" Content="Dejar las demás en rectángulo" Tag="El navegador, el Explorador, el correo y el resto se cortan en L, y lo que cae bajo la central no se ve. Si lo enciendes, se encogen a un lado para que se vea todo."/>
           <Border Style="{StaticResource Tarjeta}">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
