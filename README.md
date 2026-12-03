@@ -20,7 +20,7 @@ El tutorial sale la primera vez que se abre. Los ajustes están en el icono junt
 ## Qué hace con cada aplicación
 
 - **Windows Terminal y la terminal propia**: el texto rodea a la ventana central. En Windows Terminal se ve con 16 colores y no funciona con paneles divididos.
-- **El resto**: la ventana se ajusta al mayor hueco libre de su esquina. Si no cabe, se recorta en L.
+- **El resto**: la ventana se queda a un lado de la central y sus vecinas ocupan el sitio que deja. Si no cabe en ningún lado, se recorta en L.
 - **Ventanas abiertas como administrador**: Windows no deja moverlas.
 
 ## Compilar
@@ -33,7 +33,9 @@ Hace falta el SDK de .NET 10 y, para el instalador, Inno Setup 6.
 
 ## Pruebas
 
-Mueven el ratón y abren ventanas en el monitor secundario, así que hay que dejar el PC quieto mientras duran.
+La geometría se prueba sin abrir ventanas: `dotnet run --project pruebas/geometria -c Release`. Para probar sin tocar el escritorio, ver `pruebas/oculto.py`.
+
+Las demás mueven el ratón y abren ventanas en el monitor secundario, así que hay que dejar el PC quieto mientras duran.
 
 ```powershell
 dotnet build pruebas -c Release -o pruebas/bin/p

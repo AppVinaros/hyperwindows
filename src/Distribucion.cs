@@ -105,6 +105,85 @@ static class Distribucion
         return mejor;
     }
 
+    /// Una ventana del reparto en L. Rígida: solo sabe ser un rectángulo (todo menos las terminales).
+    public record Pieza(Rectangle Cuarto, bool Rigida, Size Min);
+
+    /// Reparte la pantalla sin dejar brazos de L vacíos: cada rígida se queda con un lado de la central y las vecinas crecen hasta ocupar el otro.
+    /// «antes» es el lado que tenía cada una: solo se cambia si se gana bastante, para que no bailen al mover la central.
+    public static (Rectangle[] Sitios, int[] Lados) Encajar(Pieza[] piezas, Rectangle area, Rectangle centro, int[]? antes)
+    {
+        var hueco = Rectangle.Inflate(centro, Separacion, Separacion);
+        var opciones = piezas.Select(p => Opciones(p, hueco)).ToArray();
+        (Rectangle[] Sitios, int[] Lados) mejor = ([], []);
+        double nota = -1;
+        int total = opciones.Aggregate(1, (n, o) => n * o.Count);
+        for (int k = 0; k < total; k++)
+        {
+            var sitios = new Rectangle[piezas.Length];
+            var lados = new int[piezas.Length];
+            for (int i = 0, resto = k; i < piezas.Length; resto /= opciones[i].Count, i++) (lados[i], sitios[i]) = opciones[i][resto % opciones[i].Count];
+            Crecer(sitios, lados, area, hueco);
+            var ve = sitios.Select(r => Trozos(r, hueco).Sum(t => (double)t.Width * t.Height)).ToArray();
+            double n = ve.Where((_, i) => piezas[i].Rigida).DefaultIfEmpty(0).Min() + ve.Sum() * 0.2;
+            if (antes != null && lados.SequenceEqual(antes)) n *= 1.1;
+            if (n > nota) { nota = n; mejor = (sitios, lados); }
+        }
+        return mejor;
+    }
+
+    const int EnteraEnL = -1;
+    /// Lados de la central (0 izquierda, 1 derecha, 2 arriba, 3 abajo) en los que cabe; si no cabe en ninguno, se queda en L.
+    static List<(int Lado, Rectangle Sitio)> Opciones(Pieza p, Rectangle hueco)
+    {
+        var r = p.Cuarto;
+        if (!p.Rigida || !r.IntersectsWith(hueco)) return [(EnteraEnL, r)];
+        Rectangle[] c =
+        [
+            Rectangle.FromLTRB(r.Left, r.Top, Math.Min(r.Right, hueco.Left), r.Bottom), Rectangle.FromLTRB(Math.Max(r.Left, hueco.Right), r.Top, r.Right, r.Bottom),
+            Rectangle.FromLTRB(r.Left, r.Top, r.Right, Math.Min(r.Bottom, hueco.Top)), Rectangle.FromLTRB(r.Left, Math.Max(r.Top, hueco.Bottom), r.Right, r.Bottom),
+        ];
+        var l = c.Select((x, i) => (i, x)).Where(x => x.x.Width >= Math.Max(1, p.Min.Width) && x.x.Height >= Math.Max(1, p.Min.Height)).ToList();
+        return l.Count > 0 ? l : [(EnteraEnL, r)];
+    }
+
+    /// Estira cada ventana hasta topar con otra. Las que se quedan en L pueden meterse bajo la central; las demás, no.
+    static void Crecer(Rectangle[] s, int[] lados, Rectangle area, Rectangle hueco)
+    {
+        int g = Separacion / 2 * 2; // la misma separación que dejan los cuartos
+        bool cambia = true;
+        for (int vuelta = 0; cambia && vuelta < 8; vuelta++)
+        {
+            cambia = false;
+            for (int i = 0; i < s.Length; i++)
+            {
+                var topes = s.Where((_, j) => j != i).SelectMany(r => Trozos(r, hueco)).Select(r => Rectangle.Inflate(r, g, g)).ToList();
+                if (lados[i] != EnteraEnL || !s[i].IntersectsWith(hueco)) topes.Add(hueco);
+                var r = s[i];
+                int Tope(Func<Rectangle, bool> enfrente, Func<Rectangle, int> borde, int limite, bool menor) =>
+                    topes.Where(enfrente).Select(borde).Append(limite).Aggregate(menor ? Math.Min : Math.Max);
+                bool EnAlto(Rectangle t) => t.Top < r.Bottom && t.Bottom > r.Top;
+                bool EnAncho(Rectangle t) => t.Left < r.Right && t.Right > r.Left;
+                r = Rectangle.FromLTRB(Tope(t => EnAlto(t) && t.Right <= r.Left, t => t.Right, area.Left, false), r.Top, r.Right, r.Bottom);
+                r = Rectangle.FromLTRB(r.Left, r.Top, Tope(t => EnAlto(t) && t.Left >= r.Right, t => t.Left, area.Right, true), r.Bottom);
+                r = Rectangle.FromLTRB(r.Left, Tope(t => EnAncho(t) && t.Bottom <= r.Top, t => t.Bottom, area.Top, false), r.Right, r.Bottom);
+                r = Rectangle.FromLTRB(r.Left, r.Top, r.Right, Tope(t => EnAncho(t) && t.Top >= r.Bottom, t => t.Top, area.Bottom, true));
+                if (r != s[i]) { s[i] = r; cambia = true; }
+            }
+        }
+    }
+
+    /// Lo que se ve de una ventana cortada por el hueco, en rectángulos que no se pisan.
+    public static IEnumerable<Rectangle> Trozos(Rectangle r, Rectangle hueco)
+    {
+        var h = Rectangle.Intersect(r, hueco);
+        if (h.Width <= 0 || h.Height <= 0) return [r];
+        return new[]
+        {
+            Rectangle.FromLTRB(r.Left, r.Top, r.Right, h.Top), Rectangle.FromLTRB(r.Left, h.Bottom, r.Right, r.Bottom),
+            Rectangle.FromLTRB(r.Left, h.Top, h.Left, h.Bottom), Rectangle.FromLTRB(h.Right, h.Top, r.Right, h.Bottom),
+        }.Where(t => t.Width > 0 && t.Height > 0);
+    }
+
     public static Rectangle Cuadrante(Esquina e, Rectangle a)
     {
         int w = a.Width / 2, h = a.Height / 2;

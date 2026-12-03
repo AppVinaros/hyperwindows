@@ -130,6 +130,7 @@ static class Win32
     public static bool EsTerminal(nint h)
     {
         if (Clase(h) == "CASCADIA_HOSTING_WINDOW_CLASS") return true;
+        if (FiltroTitulo != null && Titulo(h).EndsWith("[L]")) return true; // en las pruebas, hace de terminal
         return Clase(h).StartsWith("WindowsForms10") && Proceso(Pid(h)) == "HyperWindows";
     }
 

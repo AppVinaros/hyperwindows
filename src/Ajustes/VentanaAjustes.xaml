@@ -227,7 +227,7 @@
         <StackPanel MaxWidth="640">
           <TextBlock Text="Aplicaciones" Style="{StaticResource Titulo}"/>
           <CheckBox x:Name="texto" Style="{StaticResource Interruptor}" Content="Recolocar el texto de Windows Terminal" Tag="El texto rodea a la ventana central en lugar de quedar tapado."/>
-          <CheckBox x:Name="otras" Style="{StaticResource Interruptor}" Content="Ajustar las demás al hueco libre" Tag="El navegador, el correo y el resto cambian de tamaño para que no se les tape nada. Si lo apagas, se recortan en L."/>
+          <CheckBox x:Name="otras" Style="{StaticResource Interruptor}" Content="Ajustar las demás al hueco libre" Tag="El navegador, el correo y el resto cambian de tamaño para que no se les tape nada, y las vecinas ocupan el sitio que dejan. Si lo apagas, se recortan en L."/>
           <Border Style="{StaticResource Tarjeta}">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

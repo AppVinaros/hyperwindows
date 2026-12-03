@@ -19,6 +19,7 @@ class Sesion
     public Rectangle EsperadoCentro;
     public List<Miembro> Miembros = [];
     public Fondo? Fondo;         // solo en L
+    public int[]? Lados;         // en L: a qué lado de la central está cada esquina (ver Encajar)
 }
 
 class Motor : IDisposable
@@ -292,12 +293,13 @@ class Motor : IDisposable
         if (Area(s) is not { } area) return;
         var centro = Centro(area, s.Libre, s.Modo);
         if (Win32.Marco(s.Centro) != centro) Win32.Mover(s.Centro, centro);
+        var encaje = Encaje(s, area, centro);
         foreach (var g in s.Miembros.GroupBy(m => m.Esquina))
         {
             var region = Region(g.Key, area, centro, s.Modo);
             var l = g.ToList();
             for (int i = 0; i < l.Count; i++)
-                if (!Win32.IsIconic(l[i].H) && !Win32.IsZoomed(l[i].H)) Win32.Mover(l[i].H, Sitio(s, l[i].H, Trozo(region, i, l.Count), centro));
+                if (!Win32.IsIconic(l[i].H) && !Win32.IsZoomed(l[i].H)) Win32.Mover(l[i].H, encaje?[g.Key] ?? Sitio(s, l[i].H, Trozo(region, i, l.Count), centro));
         }
         MarcarCortes();
         Superponer(s, forzar: s.EsperadoCentro.IsEmpty); // recién creada: la acaba de pedir el usuario
@@ -315,9 +317,25 @@ class Motor : IDisposable
     Rectangle Sitio(Sesion s, nint h, Rectangle r, Rectangle centro)
     {
         if (s.Modo != Modo.EnL || !ajustarOtras || Win32.EsTerminal(h)) return r;
-        var m = Win32.Minimo(h);
-        // Una tira demasiado baja o estrecha no sirve: entonces se queda en L.
-        return MayorLibre(r, Rectangle.Inflate(centro, Separacion, Separacion), new Size(Math.Max(m.Width, 280), Math.Max(m.Height, 240))) ?? r;
+        return MayorLibre(r, Rectangle.Inflate(centro, Separacion, Separacion), MinimoUtil(h)) ?? r;
+    }
+
+    // Una tira demasiado baja o estrecha no sirve: entonces se queda en L.
+    static Size MinimoUtil(nint h) { var m = Win32.Minimo(h); return new Size(Math.Max(m.Width, 280), Math.Max(m.Height, 240)); }
+
+    /// Con una ventana en cada esquina, el brazo de la L que no usa una aplicación se lo quedan sus vecinas. Si falta alguna, null.
+    Dictionary<Esquina, Rectangle>? Encaje(Sesion s, Rectangle area, Rectangle centro)
+    {
+        var l = s.Miembros.OrderBy(m => m.Esquina).ToList();
+        if (s.Modo != Modo.EnL || !ajustarOtras || l.Count != 4 || l.DistinctBy(m => m.Esquina).Count() != 4 || l.Any(m => Win32.IsIconic(m.H))) return null;
+        var piezas = l.Select(m =>
+        {
+            bool rigida = !Win32.EsTerminal(m.H);
+            return new Pieza(Region(m.Esquina, area, centro, s.Modo), rigida, rigida ? MinimoUtil(m.H) : Size.Empty);
+        }).ToArray();
+        var (sitios, lados) = Encajar(piezas, area, centro, s.Lados);
+        s.Lados = lados;
+        return l.Select((m, i) => (m.Esquina, sitios[i])).ToDictionary(x => x.Esquina, x => x.Item2);
     }
 
     // Las apps tardan en aplicar el tamaño (y algunas imponen un mínimo): se anota dónde acaban de verdad.
