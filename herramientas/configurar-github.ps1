@@ -42,7 +42,8 @@ function Invoke-Gh {
 function Invoke-Api([string] $metodo, [string] $ruta, [hashtable] $cuerpo) {
     $archivo = New-TemporaryFile
     try {
-        $cuerpo | ConvertTo-Json -Depth 6 | Set-Content $archivo -Encoding utf8
+        # Sin BOM: en Windows PowerShell 5.1, Set-Content -Encoding utf8 lo pone y la API no entiende el JSON.
+        [IO.File]::WriteAllText($archivo.FullName, ($cuerpo | ConvertTo-Json -Depth 6), [Text.UTF8Encoding]::new($false))
         Invoke-Gh api -X $metodo "repos/$Repositorio$ruta" --input $archivo.FullName -H 'Accept: application/vnd.github+json' | Out-Null
     }
     finally { Remove-Item $archivo }
