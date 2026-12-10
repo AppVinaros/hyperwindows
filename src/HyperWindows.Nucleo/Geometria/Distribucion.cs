@@ -60,6 +60,20 @@ public sealed class Distribucion
         _ => RegionMolinete(e, area, centro),
     };
 
+    /// <summary>
+    /// Región de la ventana de la esquina <paramref name="e"/> según qué esquinas estén ocupadas: en L, la suya más las vacías
+    /// que se queda (ver <see cref="Formas"/>). En los demás modos, la de siempre.
+    /// </summary>
+    /// <param name="e">Esquina.</param>
+    /// <param name="area">Zona de trabajo del monitor.</param>
+    /// <param name="centro">Rectángulo de la central.</param>
+    /// <param name="modo">Distribución.</param>
+    /// <param name="div">Líneas entre vecinas que el usuario ha movido.</param>
+    /// <param name="ocupadas">Esquinas con alguna ventana.</param>
+    public Rectangle Region(Esquina e, Rectangle area, Rectangle centro, Modo modo, Divisiones div, IReadOnlySet<Esquina> ocupadas) =>
+        modo != Modo.EnL ? Region(e, area, centro, modo, div)
+            : Formas.DeLa(e, ocupadas).Select(x => Region(x, area, centro, modo, div)).Aggregate(Rectangle.Union);
+
     /// <summary>En L, dónde se juntan las cuatro: el cruce calculado o, si el usuario ha movido sus líneas, donde las dejó (sin dejar a nadie por debajo del mínimo).</summary>
     public Point PuntoCruce(Rectangle area, Rectangle centro, Divisiones div)
     {

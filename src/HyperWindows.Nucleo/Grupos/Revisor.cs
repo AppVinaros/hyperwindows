@@ -96,6 +96,7 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
             s.Miembros.Remove(m);
         }
 
+        cambia |= s.Miembros.Count < antes; // en L, las que quedan se quedan su sitio (ver Formas)
         foreach (var m in s.Miembros.ToList())
         {
             cambia |= RevisarMiembro(s, m, area, movimientos);

@@ -70,12 +70,18 @@ public static class Barras
     const int TramoMinimo = 40;
 
     /// <summary>Todas las barras que se pueden arrastrar en el grupo. Primero los bordes de la central.</summary>
-    public static IReadOnlyList<Barra> De(Distribucion d, Rectangle area, Rectangle centro, Modo modo, Divisiones div)
+    /// <param name="d">Distribución.</param>
+    /// <param name="area">Zona de trabajo del monitor.</param>
+    /// <param name="centro">Rectángulo de la central.</param>
+    /// <param name="modo">Modo del grupo.</param>
+    /// <param name="div">Líneas que el usuario ha movido.</param>
+    /// <param name="ocupadas">Esquinas con ventana. En L, una línea que cae dentro de una sola ventana no se ofrece. Null: las cuatro.</param>
+    public static IReadOnlyList<Barra> De(Distribucion d, Rectangle area, Rectangle centro, Modo modo, Divisiones div, IReadOnlySet<Esquina>? ocupadas = null)
     {
         var l = new List<Barra>(Bordes(area, centro, modo));
         if (modo == Modo.EnL)
         {
-            l.AddRange(Cruce(d, area, centro, div));
+            l.AddRange(Cruce(d, area, centro, div, ocupadas ?? new HashSet<Esquina>()));
         }
         else if (modo == Modo.Columnas)
         {
@@ -132,18 +138,23 @@ public static class Barras
     };
 
     /// <summary>En L: la cruz donde se juntan las cuatro, a los dos lados de la central (o entera, si no pasa por debajo de ella).</summary>
-    static IEnumerable<Barra> Cruce(Distribucion d, Rectangle a, Rectangle c, Divisiones div)
+    /// <remarks>Con el grupo a medias, solo los tramos que separan dos ventanas distintas.</remarks>
+    static IEnumerable<Barra> Cruce(Distribucion d, Rectangle a, Rectangle c, Divisiones div, IReadOnlySet<Esquina> ocupadas)
     {
         var p = d.PuntoCruce(a, c, div);
         var h = d.Hueco(c);
+        bool arriba = Formas.Separa(Esquina.ArribaIzq, Esquina.ArribaDer, ocupadas), abajo = Formas.Separa(Esquina.AbajoIzq, Esquina.AbajoDer, ocupadas);
+        bool izq = Formas.Separa(Esquina.ArribaIzq, Esquina.AbajoIzq, ocupadas), der = Formas.Separa(Esquina.ArribaDer, Esquina.AbajoDer, ocupadas);
         IEnumerable<Barra> verticales = p.X > h.Left && p.X < h.Right
-            ? [Vertical(p.X, a.Top, h.Top, null, Divisor.CruceX), Vertical(p.X, h.Bottom, a.Bottom, null, Divisor.CruceX)]
-            : [Vertical(p.X, a.Top, a.Bottom, null, Divisor.CruceX)];
+            ? [.. Si(arriba, Vertical(p.X, a.Top, h.Top, null, Divisor.CruceX)), .. Si(abajo, Vertical(p.X, h.Bottom, a.Bottom, null, Divisor.CruceX))]
+            : Si(arriba || abajo, Vertical(p.X, a.Top, a.Bottom, null, Divisor.CruceX));
         IEnumerable<Barra> horizontales = p.Y > h.Top && p.Y < h.Bottom
-            ? [Horizontal(p.Y, a.Left, h.Left, null, Divisor.CruceY), Horizontal(p.Y, h.Right, a.Right, null, Divisor.CruceY)]
-            : [Horizontal(p.Y, a.Left, a.Right, null, Divisor.CruceY)];
+            ? [.. Si(izq, Horizontal(p.Y, a.Left, h.Left, null, Divisor.CruceY)), .. Si(der, Horizontal(p.Y, h.Right, a.Right, null, Divisor.CruceY))]
+            : Si(izq || der, Horizontal(p.Y, a.Left, a.Right, null, Divisor.CruceY));
         return verticales.Concat(horizontales);
     }
+
+    static IEnumerable<Barra> Si(bool hay, Barra b) => hay ? [b] : [];
 
     /// <summary>En columnas: la línea que parte cada columna en dos.</summary>
     static IEnumerable<Barra> Medios(Distribucion d, Rectangle a, Rectangle c, Divisiones div)

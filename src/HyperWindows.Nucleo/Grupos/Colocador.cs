@@ -42,7 +42,7 @@ public sealed class Colocador(
 
     void ColocarEsquina(Sesion s, Esquina esquina, List<Miembro> l, Rectangle area, Rectangle centro, Dictionary<Esquina, Rectangle>? sitios)
     {
-        var region = distribucion.Region(esquina, area, centro, s.Modo, s.Divisiones);
+        var region = distribucion.Region(esquina, area, centro, s.Modo, s.Divisiones, s.Ocupadas);
         for (int i = 0; i < l.Count; i++)
         {
             var h = l[i].Ventana;

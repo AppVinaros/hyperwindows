@@ -47,7 +47,7 @@ El núcleo no sabe que existe Windows: pide lo que necesita por interfaces (`IVe
 | `Vecindario` | Qué ventanas se ven de verdad alrededor de una central (muestreo en rejilla de 10 × 10). |
 | `EstadoGrupos` / `Planificador` | El estado compartido (grupos, ventanas tocadas, pausa) y cuándo volver a mirar. |
 
-La geometría está aparte, en funciones puras: `Distribucion` (la región de cada esquina en cada modo), `Encaje` (reparto de ventanas que no pueden encogerse), `ContornoEnL`, `Estiramiento` y `Rectangulos`.
+La geometría está aparte, en funciones puras: `Distribucion` (la región de cada esquina en cada modo), `Formas` (en L, qué esquinas vacías se queda cada vecina cuando hay menos de cuatro), `Encaje` (reparto de ventanas que no pueden encogerse), `ContornoEnL`, `Estiramiento` y `Rectangulos`.
 
 ## Principios
 

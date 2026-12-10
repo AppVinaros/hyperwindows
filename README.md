@@ -10,6 +10,16 @@ Pon una ventana en el centro y las de detrás se adaptan a su forma, para que no
 
 Coloca una ventana en cada esquina y otra en el centro: se adaptan solas. A partir de ahí puedes cambiarlas de sitio.
 
+### Menos de cuatro ventanas
+
+En L, si cierras alguna o el grupo tiene menos de cuatro, las que quedan se reparten el sitio libre en vez de dejar esquinas vacías:
+
+- Con tres, la que está junto al hueco ocupa toda su fila, arriba o abajo.
+- Con dos, cada una se queda con una mitad: izquierda y derecha, o arriba y abajo si las dos estaban en el mismo lado.
+- Con una, ocupa toda la pantalla detrás de la central.
+
+Las líneas que quedarían dentro de una sola ventana desaparecen. Al volver a ser cuatro, cada una vuelve a su esquina.
+
 ### Arrastrar para cambiar de hueco
 
 Al mover una ventana del grupo se ilumina el hueco donde va a caer. Si está ocupado, las dos se cambian el sitio.

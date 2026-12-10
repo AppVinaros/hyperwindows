@@ -48,5 +48,5 @@ public sealed class ConsultaGrupos(EstadoGrupos estado, IVentanas ventanas, IPan
 
     /// <summary>Las barras del grupo donde está ahora la central (que puede estar estirándose). Sin monitor, ninguna.</summary>
     IReadOnlyList<Barra> BarrasDe(Sesion s) =>
-        pantallas.Buscar(s.Monitor) is { } p ? Barras.De(distribucion, p.Area, ventanas.Marco(s.Centro), s.Modo, s.Divisiones) : [];
+        pantallas.Buscar(s.Monitor) is { } p ? Barras.De(distribucion, p.Area, ventanas.Marco(s.Centro), s.Modo, s.Divisiones, s.Ocupadas) : [];
 }

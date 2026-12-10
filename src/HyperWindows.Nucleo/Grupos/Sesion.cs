@@ -56,6 +56,9 @@ public sealed class Sesion
     /// <summary>Con menos de cuatro ventanas no hay esquinas que llenar: lo que el usuario coloque con Windows (o a mano) se respeta.</summary>
     public bool Incompleta => Miembros.Count < EsquinasLlenas;
 
+    /// <summary>Esquinas con alguna ventana: de cuántas sean depende la forma en L (ver <see cref="Formas"/>).</summary>
+    public IReadOnlySet<Esquina> Ocupadas => Miembros.Select(m => m.Esquina).ToHashSet();
+
     /// <summary>El miembro de esa ventana, o null.</summary>
     public Miembro? Miembro(nint h) => Miembros.FirstOrDefault(m => m.Ventana == h);
 
