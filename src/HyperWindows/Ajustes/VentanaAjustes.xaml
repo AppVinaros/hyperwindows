@@ -117,7 +117,7 @@
         <Image Source="/HyperWindows;component/icono.png" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality"/>
         <TextBlock Text="HyperWindows" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
       </StackPanel>
-      <TextBlock DockPanel.Dock="Bottom" Text="Creado por App Vinaròs" Style="{StaticResource Nota}" Margin="12,0,0,0"/>
+      <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Nota}" Margin="12,0,0,0">Creado por <Hyperlink NavigateUri="https://appvinaros.com" RequestNavigate="AlAbrirWeb" ToolTip="appvinaros.com">App Vinaròs</Hyperlink></TextBlock>
       <ListBox x:Name="menu" Background="Transparent" BorderThickness="0" SelectionChanged="AlElegirSeccion" AutomationProperties.Name="Secciones">
         <ListBoxItem Content="Inicio"/>
         <ListBoxItem Content="Distribución"/>
@@ -192,6 +192,8 @@
           <CheckBox x:Name="automatico" Style="{StaticResource Interruptor}" Content="Adaptar las ventanas solas" Tag="Cuando hay una en cada esquina y pones otra en el centro."/>
           <CheckBox x:Name="huecos" Style="{StaticResource Interruptor}" Content="Iluminar los huecos al arrastrar" Tag="Enseña dónde va a caer la ventana antes de soltarla."/>
           <CheckBox x:Name="panel" Style="{StaticResource Interruptor}" Content="Mostrar los huecos en el botón de maximizar" Tag="Aparecen junto al menú de diseños de Windows."/>
+          <CheckBox x:Name="botonGrupo" Style="{StaticResource Interruptor}" Content="Botón del grupo en la barra de tareas" Tag="Al pasar el ratón se ve el grupo entero, con la central. Al pulsarlo, todas sus ventanas vienen al frente."/>
+          <CheckBox x:Name="gruposWindows" Style="{StaticResource Interruptor}" Content="Formar también un grupo de Windows (experimental)" Tag="Las ventanas de alrededor aparecen juntas al pasar el ratón por la barra de tareas. Usa una función interna de Windows que puede fallar o dejar de funcionar con una actualización."/>
 
           <TextBlock Text="Aspecto de la distribución en L" Style="{StaticResource Grupo}"/>
           <Border Style="{StaticResource Tarjeta}">
@@ -289,13 +291,7 @@
       <ScrollViewer Style="{StaticResource Seccion}">
         <StackPanel MaxWidth="640">
           <TextBlock Text="Acerca de" Style="{StaticResource Titulo}"/>
-          <StackPanel Orientation="Horizontal">
-            <Image Source="/HyperWindows;component/icono.png" Width="72" Height="72" RenderOptions.BitmapScalingMode="HighQuality"/>
-            <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
-              <TextBlock Text="HyperWindows" FontSize="20" FontWeight="SemiBold"/>
-              <TextBlock x:Name="version" Style="{StaticResource Nota}"/>
-            </StackPanel>
-          </StackPanel>
+          <l:CabeceraAcercaDe x:Name="cabecera"/>
           <l:TarjetaActualizacion x:Name="actualizacion" Margin="0,24,0,0"/>
           <TextBlock Margin="0,24,0,0" TextWrapping="Wrap" LineHeight="22" Text="Adapta las ventanas de detrás a la que pones en el centro, para trabajar con muchas a la vez sin perder ninguna de vista."/>
           <TextBlock Margin="0,16,0,0">Creado por <Hyperlink NavigateUri="https://appvinaros.com" RequestNavigate="AlAbrirWeb">App Vinaròs</Hyperlink></TextBlock>

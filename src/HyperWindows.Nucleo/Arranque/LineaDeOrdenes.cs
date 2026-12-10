@@ -1,3 +1,4 @@
+using System.Drawing;
 using HyperWindows.Nucleo.Geometria;
 
 namespace HyperWindows.Nucleo.Arranque;
@@ -17,6 +18,11 @@ public sealed record OrdenSalir : Orden;
 /// <param name="Ventana">Manejador de la Windows Terminal.</param>
 public sealed record OrdenEspejo(long Ventana) : Orden;
 
+/// <summary>Uso interno: pedir a Windows que acople estas ventanas, para que formen un grupo suyo.</summary>
+/// <param name="Area">Área de trabajo del monitor.</param>
+/// <param name="Acoples">Cada ventana, con la zona que se pide y su sitio exacto.</param>
+public sealed record OrdenAcoplar(Rectangle Area, IReadOnlyList<Acople> Acoples) : Orden;
+
 /// <summary>Abrir la terminal propia.</summary>
 /// <param name="Carpeta">Carpeta de trabajo pedida, o null.</param>
 /// <param name="Titulo">Título fijo, o null para el que ponga el programa.</param>
@@ -32,7 +38,7 @@ public sealed record ModoPrueba(string Prefijo, Modo Modo, bool Otras);
 /// <summary>Interpreta los argumentos.</summary>
 /// <remarks>
 /// Sin argumentos: abre la ventana. --inicio: se queda en la bandeja. --salir: cierra la copia en marcha.
-/// --terminal [-d carpeta] [--titulo texto] [orden…]. --espejo ventana (uso interno). --solo-titulo prefijo modo (pruebas).
+/// --terminal [-d carpeta] [--titulo texto] [orden…]. --espejo ventana y --acoplar área ventana,zona,exacto… (uso interno). --solo-titulo prefijo modo (pruebas).
 /// </remarks>
 public static class LineaDeOrdenes
 {
@@ -45,6 +51,7 @@ public static class LineaDeOrdenes
         "--espejo" when a.Count == 2 && long.TryParse(a[1], out var v) => new OrdenEspejo(v),
         "--terminal" => Terminal([.. a.Skip(1)]),
         "--salir" => new OrdenSalir(),
+        "--acoplar" when AcopleWindows.Leer([.. a.Skip(1)]) is { } x => new OrdenAcoplar(x.Area, x.Acoples),
         "--solo-titulo" when a.Count == 3 && Prueba(a[1], a[2]) is { } p => new OrdenAbrir(true, p),
         _ => new OrdenAbrir(a.Contains("--inicio"), null),
     };

@@ -107,6 +107,16 @@ public sealed class Escritorio : IVentanas, IOrdenVentanas, IFormas, IPantallas
     // ---- IOrdenVentanas
     public void Fijar(nint h) => Fijadas.Add(h);
 
+    public void PonerDetras(nint h, nint de)
+    {
+        var v = this[h];
+        orden.Remove(v);
+        orden.Insert(de == 0 ? 0 : orden.FindIndex(x => x.H == de) + 1, v);
+    }
+
+    /// <summary>De la de más arriba a la de más abajo, todas.</summary>
+    public IReadOnlyList<nint> Apiladas => [.. orden.Select(v => v.H)];
+
     public void Desfijar(nint h, nint tras = 0)
     {
         Fijadas.Remove(h);

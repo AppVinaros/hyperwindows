@@ -116,6 +116,18 @@ internal sealed class VentanasWin32(Procesos procesos, FiltroVentanas filtro) : 
         }
     }
 
+    public void PonerDetras(nint h, nint de)
+    {
+        if (de != 0)
+        {
+            Win32.PonerDebajo(h, de);
+        }
+        else
+        {
+            Win32.SetWindowPos(h, 0, 0, 0, 0, 0, Win32.SoloOrden(h)); // 0: HWND_TOP
+        }
+    }
+
     /// <summary>Da a la ventana forma de L quitándole <paramref name="hueco"/> (coordenadas de pantalla). Vacío: vuelve a ser rectangular.</summary>
     public bool Recortar(nint h, Rectangle hueco)
     {

@@ -23,14 +23,9 @@ internal sealed partial class VentanaAjustes : Window
     {
         app = p;
         InitializeComponent();
-        version.Text = "Versión " + typeof(Programa).Assembly.GetName().Version!.ToString(3);
+        cabecera.App = app;
         ayudaAtajo.Text = AyudaAtajo;
-        Enlazar(activo, (a, v) => a with { Activo = v });
-        Enlazar(automatico, (a, v) => a with { Automatico = v });
-        Enlazar(huecos, (a, v) => a with { Huecos = v });
-        Enlazar(panel, (a, v) => a with { Panel = v });
-        Enlazar(texto, (a, v) => a with { Texto = v });
-        Enlazar(otras, (a, v) => a with { Otras = v });
+        EnlazarCasillas();
         actualizacion.Preparar(app);
         foreach (var (b, m) in new[] { (enL, Modo.EnL), (molinete, Modo.Molinete), (columnas, Modo.Columnas) })
             b.Checked += (_, _) => Cambiar(a => a with { Modo = m });
@@ -63,6 +58,18 @@ internal sealed partial class VentanaAjustes : Window
 
     void AlCambiar(object? o, EventArgs e) => Pintar();
 
+    void EnlazarCasillas()
+    {
+        Enlazar(activo, (a, v) => a with { Activo = v });
+        Enlazar(automatico, (a, v) => a with { Automatico = v });
+        Enlazar(huecos, (a, v) => a with { Huecos = v });
+        Enlazar(panel, (a, v) => a with { Panel = v });
+        Enlazar(texto, (a, v) => a with { Texto = v });
+        Enlazar(otras, (a, v) => a with { Otras = v });
+        Enlazar(gruposWindows, (a, v) => a with { GruposWindows = v });
+        Enlazar(botonGrupo, (a, v) => a with { BotonGrupo = v });
+    }
+
     void Enlazar(Casilla c, Func<Ajustes, bool, Ajustes> f) => c.Click += (_, _) => Cambiar(a => f(a, c.IsChecked == true));
     void Cambiar(Func<Ajustes, Ajustes> f) { if (!pintando) app.Cambiar(f(app.Ajustes)); }
 
@@ -77,6 +84,8 @@ internal sealed partial class VentanaAjustes : Window
         panel.IsChecked = a.Panel;
         texto.IsChecked = a.Texto;
         otras.IsChecked = a.Otras;
+        gruposWindows.IsChecked = a.GruposWindows;
+        botonGrupo.IsChecked = a.BotonGrupo;
         actualizacion.Pintar(a);
         enL.IsChecked = a.Modo == Modo.EnL;
         molinete.IsChecked = a.Modo == Modo.Molinete;

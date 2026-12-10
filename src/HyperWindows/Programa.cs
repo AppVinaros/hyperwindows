@@ -130,6 +130,8 @@ internal sealed class Programa : ApplicationContext, IAplicacion
     readonly VentanasWin32 ventanas;
     readonly Apariencia apariencia;
     readonly Actualizador actualizador;
+    readonly GruposWindows gruposWindows;
+    readonly BotonesGrupo botones;
     readonly HashSet<int> ocupados = [];
     VentanaAjustes? ventana;
     Bienvenida? bienvenida;
@@ -142,6 +144,10 @@ internal sealed class Programa : ApplicationContext, IAplicacion
         actualizador = s.Actualizador;
         actualizador.Disponible += (_, v) => bandeja.Ofrecer($"Ya está disponible HyperWindows {LectorVersiones.Texto(v.Numero)}. Pulsa aquí para actualizar.", MostrarActualizacion);
         actualizador.Vigilar(!opciones.Prueba && inicial.BuscarActualizaciones);
+        gruposWindows = s.GruposWindows;
+        gruposWindows.Activar(!opciones.Prueba && inicial.GruposWindows);
+        botones = s.Botones;
+        botones.Activar(!opciones.Prueba && inicial.BotonGrupo);
         aplicador.Empezar(inicial);
         bandeja.Preparar(new AccionesBandeja(Mostrar, Cambiar, acciones.Alternar, AbrirTerminal, ExitThread));
         atajos.Pulsado += (_, id) => AlPulsar(id);
@@ -243,6 +249,7 @@ internal sealed class Programa : ApplicationContext, IAplicacion
             bandeja.Avisar(AvisoSinGuardar);
         }
 
+        Barra(v, nuevos);
         if (v.BuscarActualizaciones != nuevos.BuscarActualizaciones)
         {
             actualizador.Vigilar(!opciones.Prueba && nuevos.BuscarActualizaciones);
@@ -250,6 +257,20 @@ internal sealed class Programa : ApplicationContext, IAplicacion
 
         bandeja.Pintar(nuevos, nombres.Nombre(nuevos.AtajoCentrar));
         Cambiado?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Lo que aparece en la barra de tareas: el botón propio de cada grupo y el grupo de Windows.</summary>
+    void Barra(Ajustes v, Ajustes n)
+    {
+        if (v.GruposWindows != n.GruposWindows)
+        {
+            gruposWindows.Activar(!opciones.Prueba && n.GruposWindows);
+        }
+
+        if (v.BotonGrupo != n.BotonGrupo)
+        {
+            botones.Activar(!opciones.Prueba && n.BotonGrupo);
+        }
     }
 
     public void AbrirTerminal()
@@ -345,4 +366,4 @@ internal sealed class Programa : ApplicationContext, IAplicacion
 /// <summary>Las piezas que usa <see cref="Programa"/>, juntas para no tener un constructor kilométrico.</summary>
 internal sealed record Servicios(
     IAccionesGrupos Acciones, IConsultaGrupos Consulta, Bandeja Bandeja, Atajos Atajos, NombresAtajo Nombres,
-    VentanasWin32 Ventanas, Apariencia Apariencia, IArranqueConWindows Arranque, Tirador Tirador, Actualizador Actualizador);
+    VentanasWin32 Ventanas, Apariencia Apariencia, IArranqueConWindows Arranque, Tirador Tirador, Actualizador Actualizador, GruposWindows GruposWindows, BotonesGrupo Botones);

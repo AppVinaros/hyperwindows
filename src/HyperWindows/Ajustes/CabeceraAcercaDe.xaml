@@ -1,0 +1,12 @@
+<UserControl x:Class="HyperWindows.CabeceraAcercaDe" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Los estilos son los de la ventana de ajustes: por eso DynamicResource. -->
+  <StackPanel Orientation="Horizontal">
+    <Image Source="/HyperWindows;component/icono.png" Width="72" Height="72" RenderOptions.BitmapScalingMode="HighQuality" MouseLeftButtonUp="AlTocarIcono"/>
+    <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
+      <TextBlock Text="HyperWindows" FontSize="20" FontWeight="SemiBold"/>
+      <TextBlock x:Name="version" Style="{DynamicResource Nota}"/>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

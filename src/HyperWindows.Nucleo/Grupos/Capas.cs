@@ -46,6 +46,7 @@ public sealed class Capas(IVentanas ventanas, IPantallas pantallas, IOrdenVentan
         else if (forzar || DelGrupo(s, activa))
         {
             orden.Fijar(s.Centro);
+            Juntar(s, activa);
         }
         else if (DelanteEnSuMonitor(s, activa))
         {
@@ -53,6 +54,20 @@ public sealed class Capas(IVentanas ventanas, IPantallas pantallas, IOrdenVentan
         }
 
         PonerFondo(s);
+    }
+
+    /// <summary>
+    /// Como en los grupos de Windows: al activar una del grupo, las demás suben detrás de ella, para que ninguna otra
+    /// aplicación asome entre las vecinas. La central va encima (fijada) y la plancha justo debajo de ella.
+    /// </summary>
+    void Juntar(Sesion s, nint activa)
+    {
+        nint tras = s.Miembro(activa) != null ? activa : 0;
+        foreach (var m in s.Miembros.Where(m => m.Ventana != activa && SeVe(m.Ventana)))
+        {
+            orden.PonerDetras(m.Ventana, tras);
+            tras = m.Ventana;
+        }
     }
 
     bool DelGrupo(Sesion s, nint activa) => activa == s.Centro || (s.Miembro(activa) != null && !ventanas.Maximizada(activa));

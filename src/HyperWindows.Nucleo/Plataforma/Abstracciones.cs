@@ -74,6 +74,9 @@ public interface IOrdenVentanas
 
     /// <summary>Deja de mantenerla encima: queda arriba de las normales o, si se da <paramref name="tras"/>, justo debajo de esa.</summary>
     void Desfijar(nint h, nint tras = 0);
+
+    /// <summary>Sube la ventana, sin activarla, justo debajo de <paramref name="de"/>; con 0, arriba de las normales.</summary>
+    void PonerDetras(nint h, nint de);
 }
 
 /// <summary>Forma de las ventanas en L y marca que les dice a las terminales quién las corta.</summary>

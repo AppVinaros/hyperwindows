@@ -24,6 +24,7 @@ internal static class Entrada
             OrdenEspejo e => Espejar(e.Ventana),
             OrdenTerminal t => AbrirTerminal(t),
             OrdenSalir => Salir(),
+            OrdenAcoplar o => AcopladorWindows.Ejecutar(o),
             OrdenAbrir a => Abrir(a),
             _ => 0,
         };

@@ -109,6 +109,15 @@ public sealed record Ajustes
     /// <summary>Si el usuario ya ha visto el tutorial.</summary>
     public bool TutorialVisto { get; init; }
 
+    /// <summary>Mejor marca del juego oculto de «Acerca de».</summary>
+    public int MejorMarca { get; init; }
+
+    /// <summary>Un botón por grupo en la barra de tareas, con la miniatura del grupo entero.</summary>
+    public bool BotonGrupo { get; init; } = true;
+
+    /// <summary>Experimental: meter cada grupo también en un grupo de Windows (el que se ve en la barra de tareas).</summary>
+    public bool GruposWindows { get; init; }
+
     /// <summary>Buscar versiones nuevas en GitHub al arrancar y una vez al día.</summary>
     public bool BuscarActualizaciones { get; init; } = true;
 

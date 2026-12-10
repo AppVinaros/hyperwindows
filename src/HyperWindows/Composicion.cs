@@ -93,6 +93,8 @@ internal static class Composicion
         s.AddSingleton<IGuia>(p => p.GetRequiredService<Guia>());
         s.AddSingleton<PanelAcople>();
         s.AddSingleton<Tirador>();
+        s.AddSingleton<GruposWindows>();
+        s.AddSingleton<BotonesGrupo>();
         s.AddSingleton<Atajos>();
         s.AddSingleton<AplicadorAjustes>();
         s.AddSingleton(_ => FuenteGitHub.Cliente());

@@ -38,6 +38,12 @@ Acerca el ratón a la línea que separa dos ventanas del grupo y aparece una bar
 
 Doble clic en una línea entre ventanas para devolverla a su sitio. Lo que muevas se mantiene aunque muevas la central.
 
+### En la barra de tareas
+
+Cada grupo tiene su propio botón en la barra de tareas, con el dibujo de su distribución. Al pasar el ratón por encima se ve el grupo entero tal como está, con la central y la forma en L; al pulsarlo, todas sus ventanas vienen al frente. Al activar cualquier ventana del grupo, las demás suben con ella, así que ninguna otra aplicación asoma entre las líneas.
+
+En Ajustes, «Distribución», hay además una opción experimental: «Formar también un grupo de Windows». Mete las ventanas de alrededor en un grupo de los de Windows 11, el que sale al pasar el ratón por el icono de cualquiera de ellas. La central solo entra en columnas: Windows no admite en sus grupos una ventana que flota encima de otras. Usa una función interna de Windows sin documentar, así que puede dejar de funcionar con una actualización de Windows.
+
 ### Tres distribuciones
 
 En L, molinete y columnas. Se cambian en los ajustes o con Ctrl+Alt+D.
