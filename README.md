@@ -62,8 +62,9 @@ Los ajustes están en el icono junto al reloj. En «Inicio» puedes ver estas an
 
 ## Preguntas frecuentes
 
-**¿Envía algo a internet?** No. No tiene telemetría ni cuentas. Solo guarda tus ajustes en `%LOCALAPPDATA%\HyperWindows\ajustes.json` y, si algo falla, una línea en `%LOCALAPPDATA%\HyperWindows\registro.log`.
-egistro.log`.
+**¿Envía algo a internet?** No. No tiene telemetría ni cuentas. Lo único que hace es preguntar a GitHub cuál es la última versión publicada, al arrancar y una vez al día, sin enviar ningún dato tuyo. Se puede apagar en Ajustes, «Acerca de». Guarda tus ajustes en `%LOCALAPPDATA%\HyperWindows\ajustes.json` y, si algo falla, una línea en `%LOCALAPPDATA%\HyperWindows\registro.log`.
+
+**¿Cómo se actualiza?** Cuando hay una versión nueva, avisa junto al reloj. En Ajustes, «Acerca de», el botón «Comprobar actualizaciones» la busca en el momento y, si la hay, la descarga, comprueba que el instalador es el publicado en GitHub y la instala. El programa se cierra un momento y vuelve a abrirse con tus ajustes.
 
 **¿Por qué no coloca una ventana?** Las de programas abiertos como administrador no se pueden mover desde un programa normal (es una protección de Windows), y se dejan en paz. Tampoco se tocan las ventanas que no se pueden redimensionar, los diálogos ni las ventanas de herramientas. En Ajustes, «Aplicaciones», puedes excluir las que quieras.
 

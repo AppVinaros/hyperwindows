@@ -296,6 +296,7 @@
               <TextBlock x:Name="version" Style="{StaticResource Nota}"/>
             </StackPanel>
           </StackPanel>
+          <l:TarjetaActualizacion x:Name="actualizacion" Margin="0,24,0,0"/>
           <TextBlock Margin="0,24,0,0" TextWrapping="Wrap" LineHeight="22" Text="Adapta las ventanas de detrás a la que pones en el centro, para trabajar con muchas a la vez sin perder ninguna de vista."/>
           <TextBlock Margin="0,16,0,0">Creado por <Hyperlink NavigateUri="https://appvinaros.com" RequestNavigate="AlAbrirWeb">App Vinaròs</Hyperlink></TextBlock>
           <TextBlock Style="{StaticResource Nota}" Margin="0,24,0,0" Text="Las ventanas abiertas como administrador no se pueden mover: Windows no lo permite."/>

@@ -1,4 +1,5 @@
 using System.IO;
+using HyperWindows.Nucleo.Actualizaciones;
 using HyperWindows.Nucleo.Arranque;
 using HyperWindows.Nucleo.Configuracion;
 using HyperWindows.Nucleo.Geometria;
@@ -94,6 +95,10 @@ internal static class Composicion
         s.AddSingleton<Tirador>();
         s.AddSingleton<Atajos>();
         s.AddSingleton<AplicadorAjustes>();
+        s.AddSingleton(_ => FuenteGitHub.Cliente());
+        s.AddSingleton<IFuenteVersiones, FuenteGitHub>();
+        s.AddSingleton(p => new Comprobador(p.GetRequiredService<IFuenteVersiones>(), FuenteGitHub.Version(), FuenteGitHub.Repositorio));
+        s.AddSingleton<Actualizador>();
         s.AddSingleton<Servicios>();
         s.AddSingleton<Programa>();
     }

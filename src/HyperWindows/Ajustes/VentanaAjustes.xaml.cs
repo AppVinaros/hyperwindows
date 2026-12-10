@@ -31,6 +31,7 @@ internal sealed partial class VentanaAjustes : Window
         Enlazar(panel, (a, v) => a with { Panel = v });
         Enlazar(texto, (a, v) => a with { Texto = v });
         Enlazar(otras, (a, v) => a with { Otras = v });
+        actualizacion.Preparar(app);
         foreach (var (b, m) in new[] { (enL, Modo.EnL), (molinete, Modo.Molinete), (columnas, Modo.Columnas) })
             b.Checked += (_, _) => Cambiar(a => a with { Modo = m });
         foreach (var (b, e, t) in new[]
@@ -76,6 +77,7 @@ internal sealed partial class VentanaAjustes : Window
         panel.IsChecked = a.Panel;
         texto.IsChecked = a.Texto;
         otras.IsChecked = a.Otras;
+        actualizacion.Pintar(a);
         enL.IsChecked = a.Modo == Modo.EnL;
         molinete.IsChecked = a.Modo == Modo.Molinete;
         columnas.IsChecked = a.Modo == Modo.Columnas;
@@ -183,6 +185,9 @@ internal sealed partial class VentanaAjustes : Window
 
     void AlVerTutorial(object o, RoutedEventArgs e) => app.Ensenar();
     void AlAbrirTerminal(object o, RoutedEventArgs e) => app.AbrirTerminal();
+    /// <summary>Lleva a la sección «Acerca de», donde está el botón de actualizar.</summary>
+    public void IrAAcercaDe() => menu.SelectedIndex = menu.Items.Count - 1;
+
     void AlAbrirWeb(object o, RequestNavigateEventArgs e)
     {
         Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();

@@ -1,0 +1,22 @@
+<UserControl x:Class="HyperWindows.TarjetaActualizacion" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Los estilos son los de la ventana de ajustes: por eso DynamicResource. -->
+  <StackPanel>
+    <Border Style="{DynamicResource Tarjeta}" Margin="0,0,0,4">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+          <TextBlock Text="Actualizaciones"/>
+          <TextBlock x:Name="actualizacionNota" Style="{DynamicResource Nota}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+          <TextBlock x:Name="novedades" Margin="0,4,0,0" Visibility="Collapsed"><Hyperlink x:Name="enlaceNovedades" RequestNavigate="AlAbrirWeb">Ver las novedades</Hyperlink></TextBlock>
+        </StackPanel>
+        <Button x:Name="comprobar" Grid.Column="1" MinWidth="176" VerticalAlignment="Center" Content="Comprobar actualizaciones" Click="AlComprobar"/>
+      </Grid>
+    </Border>
+    <CheckBox x:Name="buscar" Style="{DynamicResource Interruptor}" Content="Buscar actualizaciones automáticamente" Tag="Una vez al día mira en GitHub si hay una versión nueva y te avisa junto al reloj. No envía ningún dato tuyo."/>
+  </StackPanel>
+</UserControl>

@@ -18,11 +18,18 @@ internal sealed class Bandeja : IAvisos, IDisposable
     readonly ToolStripMenuItem activo = new("Activo"), centrar = new("Centrar o soltar la ventana activa");
     readonly Dictionary<Modo, ToolStripMenuItem> modos = [];
     Ajustes ajustes = new();
+    Action? alPulsarAviso;
 
     public Bandeja()
     {
         dibujo = new Icon(Path.Combine(AppContext.BaseDirectory, "icono.ico"), SystemInformation.SmallIconSize);
         icono = new NotifyIcon { Icon = dibujo, Text = "HyperWindows", Visible = true, ContextMenuStrip = menu };
+        icono.BalloonTipClicked += (_, _) =>
+        {
+            var a = alPulsarAviso;
+            alPulsarAviso = null;
+            a?.Invoke();
+        };
     }
 
     /// <summary>Monta el menú. Se hace aparte porque el programa necesita la bandeja (para avisar) antes de tener sus acciones.</summary>
@@ -68,7 +75,18 @@ internal sealed class Bandeja : IAvisos, IDisposable
         icono.Text = a.Activo ? "HyperWindows" : "HyperWindows (en pausa)";
     }
 
-    public void Avisar(string texto) => icono.ShowBalloonTip(3000, "HyperWindows", texto, ToolTipIcon.Info);
+    public void Avisar(string texto)
+    {
+        alPulsarAviso = null;
+        icono.ShowBalloonTip(3000, "HyperWindows", texto, ToolTipIcon.Info);
+    }
+
+    /// <summary>Aviso que hace algo al pulsarlo.</summary>
+    public void Ofrecer(string texto, Action alPulsar)
+    {
+        icono.ShowBalloonTip(10000, "HyperWindows", texto, ToolTipIcon.Info);
+        alPulsarAviso = alPulsar;
+    }
 
     public void Dispose()
     {

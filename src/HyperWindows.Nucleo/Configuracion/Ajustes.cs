@@ -109,6 +109,9 @@ public sealed record Ajustes
     /// <summary>Si el usuario ya ha visto el tutorial.</summary>
     public bool TutorialVisto { get; init; }
 
+    /// <summary>Buscar versiones nuevas en GitHub al arrancar y una vez al día.</summary>
+    public bool BuscarActualizaciones { get; init; } = true;
+
     /// <summary>¿Excluyen las mismas aplicaciones?</summary>
     public bool MismasExcluidas(Ajustes otro)
     {

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Forms.Integration;
+using HyperWindows.Nucleo.Actualizaciones;
 using HyperWindows.Nucleo.Configuracion;
 using HyperWindows.Nucleo.Geometria;
 using HyperWindows.Nucleo.Grupos;
@@ -43,6 +44,9 @@ internal interface IAplicacion
     void TutorialVisto();
 
     void AbrirTerminal();
+
+    /// <summary>Versiones nuevas en GitHub.</summary>
+    IActualizaciones Actualizaciones { get; }
 }
 
 /// <summary>Cómo arranca: normal, o en las pruebas (sin atajos ni archivo de ajustes).</summary>
@@ -125,6 +129,7 @@ internal sealed class Programa : ApplicationContext, IAplicacion
     readonly NombresAtajo nombres;
     readonly VentanasWin32 ventanas;
     readonly Apariencia apariencia;
+    readonly Actualizador actualizador;
     readonly HashSet<int> ocupados = [];
     VentanaAjustes? ventana;
     Bienvenida? bienvenida;
@@ -134,6 +139,9 @@ internal sealed class Programa : ApplicationContext, IAplicacion
         ArgumentNullException.ThrowIfNull(s);
         (Ajustes, this.opciones, this.aplicador, this.almacen) = (inicial, opciones, aplicador, almacen);
         (acciones, consulta, bandeja, atajos, nombres, ventanas, apariencia, Arranque) = (s.Acciones, s.Consulta, s.Bandeja, s.Atajos, s.Nombres, s.Ventanas, s.Apariencia, s.Arranque);
+        actualizador = s.Actualizador;
+        actualizador.Disponible += (_, v) => bandeja.Ofrecer($"Ya está disponible HyperWindows {LectorVersiones.Texto(v.Numero)}. Pulsa aquí para actualizar.", MostrarActualizacion);
+        actualizador.Vigilar(!opciones.Prueba && inicial.BuscarActualizaciones);
         aplicador.Empezar(inicial);
         bandeja.Preparar(new AccionesBandeja(Mostrar, Cambiar, acciones.Alternar, AbrirTerminal, ExitThread));
         atajos.Pulsado += (_, id) => AlPulsar(id);
@@ -156,6 +164,8 @@ internal sealed class Programa : ApplicationContext, IAplicacion
     public Color Linea => apariencia.Linea;
 
     public IArranqueConWindows Arranque { get; }
+
+    public IActualizaciones Actualizaciones => actualizador;
 
     public bool AtajoOcupado(int id) => ocupados.Contains(id);
 
@@ -233,6 +243,11 @@ internal sealed class Programa : ApplicationContext, IAplicacion
             bandeja.Avisar(AvisoSinGuardar);
         }
 
+        if (v.BuscarActualizaciones != nuevos.BuscarActualizaciones)
+        {
+            actualizador.Vigilar(!opciones.Prueba && nuevos.BuscarActualizaciones);
+        }
+
         bandeja.Pintar(nuevos, nombres.Nombre(nuevos.AtajoCentrar));
         Cambiado?.Invoke(this, EventArgs.Empty);
     }
@@ -266,6 +281,13 @@ internal sealed class Programa : ApplicationContext, IAplicacion
         }
 
         Traer(ventana);
+    }
+
+    /// <summary>Abre los ajustes en «Acerca de», donde está el botón de actualizar.</summary>
+    void MostrarActualizacion()
+    {
+        Mostrar();
+        ventana?.IrAAcercaDe();
     }
 
     public void Ensenar()
@@ -323,4 +345,4 @@ internal sealed class Programa : ApplicationContext, IAplicacion
 /// <summary>Las piezas que usa <see cref="Programa"/>, juntas para no tener un constructor kilométrico.</summary>
 internal sealed record Servicios(
     IAccionesGrupos Acciones, IConsultaGrupos Consulta, Bandeja Bandeja, Atajos Atajos, NombresAtajo Nombres,
-    VentanasWin32 Ventanas, Apariencia Apariencia, IArranqueConWindows Arranque, Tirador Tirador);
+    VentanasWin32 Ventanas, Apariencia Apariencia, IArranqueConWindows Arranque, Tirador Tirador, Actualizador Actualizador);

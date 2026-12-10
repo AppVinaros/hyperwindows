@@ -57,6 +57,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\{#Exe}"; Description: "Abrir {#Programa} y ver cómo funciona"; Flags: nowait postinstall skipifsilent
+; Al actualizar desde el propio programa (/ABRIR), vuelve a abrirlo en la bandeja.
+Filename: "{app}\{#Exe}"; Parameters: "--inicio"; Flags: nowait; Check: VieneDelPrograma
 
 [UninstallRun]
 ; Cierra el programa de forma ordenada, para que las ventanas recuperen su forma.
@@ -66,6 +68,16 @@ Filename: "{app}\{#Exe}"; Parameters: "--salir"; RunOnceId: "Salir"; Flags: runh
 Type: filesandordirs; Name: "{localappdata}\{#Programa}"
 
 [Code]
+function VieneDelPrograma: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/ABRIR') = 0 then
+      Result := True;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Codigo: Integer;
