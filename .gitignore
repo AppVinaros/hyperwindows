@@ -5,3 +5,7 @@ salida/
 *.user
 .vs/
 pruebas/*.png
+artefactos/
+TestResults/
+StrykerOutput/
+node_modules/

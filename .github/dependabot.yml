@@ -1,0 +1,18 @@
+# Avisa de versiones nuevas de los paquetes y de las acciones de GitHub, una vez por semana.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      pruebas:
+        patterns: ['xunit*', 'coverlet*', 'Microsoft.NET.Test.Sdk']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly

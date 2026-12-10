@@ -8,7 +8,13 @@ sealed class TeclasDePrueba : ITraductorTeclas
 {
     static readonly Dictionary<string, int> Nombres = new(StringComparer.Ordinal)
     {
-        ["C"] = 0x43, ["D"] = 0x44, ["F5"] = 0x74, ["Control"] = Atajo.Control, ["Alt"] = Atajo.Alt, ["Shift"] = Atajo.Mayus, ["None"] = 0,
+        ["C"] = 0x43,
+        ["D"] = 0x44,
+        ["F5"] = 0x74,
+        ["Control"] = Atajo.Control,
+        ["Alt"] = Atajo.Alt,
+        ["Shift"] = Atajo.Mayus,
+        ["None"] = 0,
     };
 
     public int? Leer(string texto)

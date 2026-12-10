@@ -50,59 +50,70 @@ Los ajustes están en el icono junto al reloj. En «Inicio» puedes ver estas an
 - **El resto** (navegador, Explorador, correo…): se corta en L; lo que cae bajo la central no se ve. En los ajustes se puede dejar en rectángulo.
 - **Ventanas abiertas como administrador**: Windows no deja moverlas.
 
-## Compilar
+## Preguntas frecuentes
 
-Hace falta el SDK de .NET 10 y, para el instalador, Inno Setup 6.
+**¿Envía algo a internet?** No. No tiene telemetría ni cuentas. Solo guarda tus ajustes en `%LOCALAPPDATA%\HyperWindows\ajustes.json` y, si algo falla, una línea en `%LOCALAPPDATA%\HyperWindows\registro.log`.
+egistro.log`.
 
-```powershell
-.\crear-instalador.ps1   # deja salida\HyperWindows-Instalador.exe
-```
+**¿Por qué no coloca una ventana?** Las de programas abiertos como administrador no se pueden mover desde un programa normal (es una protección de Windows), y se dejan en paz. Tampoco se tocan las ventanas que no se pueden redimensionar, los diálogos ni las ventanas de herramientas. En Ajustes, «Aplicaciones», puedes excluir las que quieras.
 
-## Pruebas
+**¿Cómo lo quito?** Desde «Configuración → Aplicaciones → Aplicaciones instaladas», como cualquier otro programa. Al desinstalar se borra también el arranque con Windows.
 
-La geometría se prueba sin abrir ventanas: `dotnet run --project pruebas/geometria -c Release`. Para probar sin tocar el escritorio, ver `pruebas/oculto.py`.
+## Código abierto
 
-Las demás mueven el ratón y abren ventanas en el monitor secundario, así que hay que dejar el PC quieto mientras duran.
+HyperWindows es software libre con [licencia MIT](LICENSE): puedes leer el código, compilarlo, modificarlo y usarlo para lo que quieras. El repositorio es de solo lectura: no se aceptan cambios ni incidencias de fuera (ver [CONTRIBUTING.md](CONTRIBUTING.md)). Si encuentras un fallo de seguridad, lee [SECURITY.md](SECURITY.md).
 
-```powershell
-$env:RATON = 1   # sin esto no arrancan
-dotnet build pruebas -c Release -o pruebas/bin/p
-$exe = "$PWD\publicado\HyperWindows.exe"
-pruebas\bin\p\Pruebas.exe $exe EnL
-pruebas\bin\p\Pruebas.exe $exe Molinete
-$env:ESQ = 1; pruebas\bin\p\Pruebas.exe $exe EnL   # la central en cualquier sitio de la pantalla
-$env:ESQ = 2; pruebas\bin\p\Pruebas.exe $exe EnL   # arrastrar a los huecos
-pruebas\instalador.ps1                             # instalar, actualizar y desinstalar
-```
+### Compilar
 
-## Animaciones del README
-
-Si cambia la miniatura del tutorial, hay que volver a sacarlas. Se graban en un escritorio oculto y hace falta Python con Pillow.
+Hace falta Windows 10 u 11, el [SDK de .NET 10](https://dotnet.microsoft.com/download) y, para el instalador, [Inno Setup 6](https://jrsoftware.org/isdl.php).
 
 ```powershell
-dotnet build pruebas/animaciones -c Release -o pruebas/bin/animaciones
-python pruebas/oculto.py pruebas/bin/animaciones.txt pruebas/bin/animaciones/Animaciones.exe pruebas/bin/cuadros
-python pruebas/animaciones/gif.py pruebas/bin/cuadros docs
+dotnet build HyperWindows.slnx -c Release   # compila todo con el análisis estricto
+.\crear-instalador.ps1                      # deja salida\HyperWindows-Instalador.exe
 ```
 
-## Código
+### Cómo está hecho
 
-| Archivo | Contenido |
+El programa se divide en dos proyectos:
+
+| Proyecto | Qué contiene |
 | --- | --- |
-| `src/Distribucion.cs` | Geometría: qué rectángulo le toca a cada ventana |
-| `src/Motor.cs` | Sigue los movimientos de las ventanas y las coloca |
-| `src/Guia.cs`, `PanelAcople.cs`, `Tirador.cs`, `Fondo.cs` | Hueco iluminado, panel de maximizar, barra para redimensionar y contorno |
-| `src/Terminal/`, `src/web/` | Terminal propia y capa que recoloca el texto de Windows Terminal |
-| `src/Ajustes/` | Ventana de ajustes y tutorial |
-| `pruebas/animaciones/` | Saca los GIF de `docs/` con el mismo dibujo del tutorial |
+| `src/HyperWindows.Nucleo` | Toda la lógica: geometría de las distribuciones, motor de grupos, ajustes, línea de órdenes y texto de la terminal. No depende de Windows y se prueba entera sin abrir ventanas. |
+| `src/HyperWindows` | La parte de Windows: llamadas a Win32, bandeja, ventanas de ajustes (WPF), dibujos flotantes y la terminal (WebView2). Implementa las interfaces que pide el núcleo y lo monta todo con inyección de dependencias en `Composicion.cs`. |
 
-## Publicar una versión
+Los detalles, con un diagrama de las piezas, están en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
-Cambia `<Version>` en `src/HyperWindows.csproj`, escribe las novedades en `NOTAS.md` y sube la etiqueta. GitHub compila el instalador y lo pone en Releases.
+### Calidad
+
+Cada cambio pasa por estas comprobaciones, en local con `./herramientas/calidad.ps1` y en GitHub con el flujo «Calidad»:
+
+- **Tipado estricto**: tipos que aceptan nulos activados y cualquier aviso del compilador rompe la compilación.
+- **Análisis estático**: analizadores de .NET en modo recomendado, estilo de `.editorconfig` y CodeQL para seguridad.
+- **Métricas de mantenibilidad**: complejidad ciclomática de 10 como máximo por método, índice de mantenibilidad y acoplamiento con umbral (`CodeMetricsConfig.txt`).
+- **Pruebas unitarias**: más de 370 pruebas del núcleo con xUnit, sobre un escritorio simulado en memoria, y pruebas del JavaScript de la terminal con el ejecutor de Node.
+- **Cobertura**: mínimo del 95 % de líneas y 90 % de ramas; informe HTML con ReportGenerator.
+- **Pruebas de mutación**: Stryker.NET cambia el código a propósito y comprueba que alguna prueba lo detecta. Se pasan cada semana.
+- **Pruebas de integración**: abren ventanas de verdad en un escritorio oculto de Windows y comprueban dónde acaba cada una.
+
+Qué mide cada cosa y cómo se lanza: [docs/CALIDAD.md](docs/CALIDAD.md).
+
+### Animaciones del README
+
+Se sacan con el mismo dibujo del tutorial, en un escritorio oculto. Hace falta Python con Pillow.
 
 ```powershell
-git tag v1.0.1
-git push origin main v1.0.1
+dotnet build pruebas/animaciones -c Release -o artefactos/animaciones
+python pruebas/oculto.py artefactos/animaciones.txt artefactos/animaciones/Animaciones.exe artefactos/cuadros
+python pruebas/animaciones/gif.py artefactos/cuadros docs
 ```
 
-Creado por [App Vinaròs](https://appvinaros.com).
+### Publicar una versión
+
+Cambia `<Version>` en `src/HyperWindows/HyperWindows.csproj`, escribe las novedades en `NOTAS.md` y sube la etiqueta. GitHub compila el instalador y lo pone en Releases.
+
+```powershell
+git tag v1.3.0
+git push origin main v1.3.0
+```
+
+Creado por [App Vinaròs](https://appvinaros.com). Licencia [MIT](LICENSE).

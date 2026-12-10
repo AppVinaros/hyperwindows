@@ -17,7 +17,7 @@ jobs:
       - name: Comprobar que la etiqueta coincide con la versión del programa
         shell: powershell
         run: |
-          $v = ([xml](Get-Content src/HyperWindows.csproj)).Project.PropertyGroup.Version
+          $v = ([xml](Get-Content src/HyperWindows/HyperWindows.csproj)).Project.PropertyGroup.Version
           if ("v$v".Trim() -ne $env:GITHUB_REF_NAME) { throw "La etiqueta es $env:GITHUB_REF_NAME y el programa v$v" }
       - name: Inno Setup
         shell: powershell

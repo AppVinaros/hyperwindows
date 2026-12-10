@@ -54,9 +54,14 @@ internal sealed class EventosWin32 : IEventosVentanas, IDisposable
 
     static readonly Dictionary<uint, TipoEvento> Tipos = new()
     {
-        [PrimerPlano] = TipoEvento.PrimerPlano, [IniMover] = TipoEvento.EmpiezaMover, [FinMover] = TipoEvento.TerminaMover,
-        [Minimiza] = TipoEvento.Minimiza, [Restaura] = TipoEvento.Restaura, [Destruye] = TipoEvento.Destruye,
-        [Esconde] = TipoEvento.Esconde, [Ubicacion] = TipoEvento.Ubicacion,
+        [PrimerPlano] = TipoEvento.PrimerPlano,
+        [IniMover] = TipoEvento.EmpiezaMover,
+        [FinMover] = TipoEvento.TerminaMover,
+        [Minimiza] = TipoEvento.Minimiza,
+        [Restaura] = TipoEvento.Restaura,
+        [Destruye] = TipoEvento.Destruye,
+        [Esconde] = TipoEvento.Esconde,
+        [Ubicacion] = TipoEvento.Ubicacion,
     };
 
     readonly Win32.EventoProc proc; // referencia viva: si la recoge el recolector, Windows llamaría a memoria liberada

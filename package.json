@@ -1,0 +1,9 @@
+{
+  "name": "hyperwindows-web",
+  "private": true,
+  "description": "Pruebas del código JavaScript de la terminal de HyperWindows (sin dependencias).",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-include=src/**/*.js --test-coverage-lines=95 --test-coverage-branches=90 --test-coverage-functions=100 \"pruebas/web/**/*.test.js\""
+  }
+}

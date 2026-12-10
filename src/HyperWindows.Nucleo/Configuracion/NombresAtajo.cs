@@ -12,8 +12,17 @@ public sealed class NombresAtajo(Func<int, string> nombreTecla)
     // Códigos de tecla virtual con nombre propio en español.
     static readonly Dictionary<int, string> Propios = new()
     {
-        [0x25] = "Izquierda", [0x27] = "Derecha", [0x26] = "Arriba", [0x28] = "Abajo", [0x20] = "Espacio", [0x0D] = "Intro",
-        [0x21] = "Re Pág", [0x22] = "Av Pág", [0x24] = "Inicio", [0x23] = "Fin", [0x2D] = "Insert",
+        [0x25] = "Izquierda",
+        [0x27] = "Derecha",
+        [0x26] = "Arriba",
+        [0x28] = "Abajo",
+        [0x20] = "Espacio",
+        [0x0D] = "Intro",
+        [0x21] = "Re Pág",
+        [0x22] = "Av Pág",
+        [0x24] = "Inicio",
+        [0x23] = "Fin",
+        [0x2D] = "Insert",
     };
 
     /// <summary>Nombre del atajo, con los modificadores delante.</summary>

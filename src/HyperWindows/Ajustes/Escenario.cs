@@ -4,15 +4,15 @@ using System.Windows.Input;
 using System.Windows.Media;
 using HyperWindows.Nucleo.Geometria;
 using static HyperWindows.Nucleo.Geometria.Rectangulos;
-using C = System.Windows.Media.Color;
-using P = System.Windows.Point;
-using R = System.Drawing.Rectangle;
 using Brush = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
-using Pen = System.Windows.Media.Pen;
-using MouseEventArgs = System.Windows.Input.MouseEventArgs;
+using C = System.Windows.Media.Color;
 using Cursors = System.Windows.Input.Cursors;
 using FlowDirection = System.Windows.FlowDirection;
+using MouseEventArgs = System.Windows.Input.MouseEventArgs;
+using P = System.Windows.Point;
+using Pen = System.Windows.Media.Pen;
+using R = System.Drawing.Rectangle;
 namespace HyperWindows;
 
 internal enum Escena { Llegada, Arrastrar, Mayus, Formas, Panel, Final }

@@ -1,0 +1,69 @@
+# Control de calidad en cada cambio: formato, análisis estricto, pruebas, cobertura y,
+# una vez por semana (o a mano), pruebas de mutación. Ver docs/CALIDAD.md.
+name: Calidad
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      mutacion:
+        description: 'Pasar también las pruebas de mutación'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: calidad-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  calidad:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Control de calidad
+        shell: pwsh
+        run: ./herramientas/calidad.ps1
+      - name: Resumen de cobertura
+        if: always()
+        shell: pwsh
+        run: if (Test-Path artefactos/cobertura/SummaryGithub.md) { Get-Content artefactos/cobertura/SummaryGithub.md >> $env:GITHUB_STEP_SUMMARY }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: informes-de-calidad
+          path: |
+            artefactos/cobertura
+            artefactos/cobertura-bruta/**/*.trx
+          if-no-files-found: ignore
+
+  mutacion:
+    if: github.event_name == 'schedule' || inputs.mutacion
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Pruebas de mutación
+        shell: pwsh
+        working-directory: pruebas/unitarias/HyperWindows.Nucleo.Pruebas
+        run: |
+          dotnet tool restore
+          dotnet stryker --output ../../../artefactos/mutacion
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: informe-de-mutacion
+          path: artefactos/mutacion/reports
+          if-no-files-found: ignore

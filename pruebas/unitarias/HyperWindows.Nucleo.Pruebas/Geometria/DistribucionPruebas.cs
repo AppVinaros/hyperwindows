@@ -67,6 +67,25 @@ public class DistribucionPruebas
     }
 
     [Fact]
+    public void Molinete_con_la_central_pegada_abajo_a_la_derecha_deja_el_minimo_a_las_de_ese_lado()
+    {
+        var pegada = Rectangle.FromLTRB(1300, 600, 1920, 1032);
+        var d = new Distribucion();
+        Assert.Equal(Rectangle.FromLTRB(0, 0, 1920 - Distribucion.AnchoMin, 600), d.Region(Esquina.ArribaIzq, Area, pegada, Modo.Molinete));
+        Assert.Equal(Rectangle.FromLTRB(1920 - Distribucion.AnchoMin, 0, 1920, 1032 - Distribucion.AltoMin), d.Region(Esquina.ArribaDer, Area, pegada, Modo.Molinete));
+        Assert.Equal(Rectangle.FromLTRB(1300, 1032 - Distribucion.AltoMin, 1920, 1032), d.Region(Esquina.AbajoDer, Area, pegada, Modo.Molinete));
+    }
+
+    [Fact]
+    public void Columnas_con_la_central_pegada_a_la_derecha_deja_el_minimo_a_esa_columna()
+    {
+        var pegada = Rectangle.FromLTRB(1300, 200, 1920, 800);
+        var d = new Distribucion();
+        Assert.Equal(Rectangle.FromLTRB(1920 - Distribucion.AnchoMin, 0, 1920, 516), d.Region(Esquina.ArribaDer, Area, pegada, Modo.Columnas));
+        Assert.Equal(Rectangle.FromLTRB(0, 516, 1300, 1032), d.Region(Esquina.AbajoIzq, Area, pegada, Modo.Columnas));
+    }
+
+    [Fact]
     public void Columnas_dos_a_cada_lado()
     {
         var d = new Distribucion();
