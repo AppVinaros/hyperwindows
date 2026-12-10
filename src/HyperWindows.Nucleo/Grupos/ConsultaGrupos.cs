@@ -1,0 +1,48 @@
+using HyperWindows.Nucleo.Geometria;
+using HyperWindows.Nucleo.Plataforma;
+
+namespace HyperWindows.Nucleo.Grupos;
+
+/// <summary>Respuestas para la guía, el panel, el tirador y la ventana de ajustes.</summary>
+public sealed class ConsultaGrupos(EstadoGrupos estado) : IConsultaGrupos
+{
+    /// <inheritdoc/>
+    public int Colocadas => estado.Sesiones.Sum(s => 1 + s.Miembros.Count);
+
+    /// <inheritdoc/>
+    public Estructura Estructura(Pantalla p, nint h)
+    {
+        var s = estado.DeMonitor(p.Nombre);
+        if (s == null)
+        {
+            return new Estructura(estado.Modo, Rectangulos.CentroHabitual(p.Area), false, false);
+        }
+
+        // Con el grupo incompleto la guía no se ofrece sola: así se puede acoplar con Windows.
+        bool guiada = !s.Incompleta && s.Contiene(h);
+        return new Estructura(s.Modo, Rectangulos.Centro(p.Area, s.Libre, s.Modo), guiada, s.Centro == h);
+    }
+
+    /// <inheritdoc/>
+    public Sitio? SitioDe(nint h)
+    {
+        foreach (var s in estado.Sesiones)
+        {
+            if (s.Centro == h)
+            {
+                return new Sitio(s.Modo, null);
+            }
+
+            if (s.Miembro(h) is { } m)
+            {
+                return new Sitio(s.Modo, m.Esquina);
+            }
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<GrupoVisible> Grupos() =>
+        [.. estado.Sesiones.Select(s => new GrupoVisible(s.Centro, s.Modo, s.Miembros.Select(m => m.Ventana).Append(s.Fondo?.Ventana ?? 0).ToHashSet()))];
+}

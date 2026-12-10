@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using HyperWindows;
+using HyperWindows.Nucleo.Geometria;
 
 /// Saca a imágenes las animaciones del tutorial, para el README. Uso: Animaciones carpeta (ver gif.py).
 static class Animaciones

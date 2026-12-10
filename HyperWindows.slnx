@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HyperWindows.Nucleo/HyperWindows.Nucleo.csproj" />
+    <Project Path="src/HyperWindows/HyperWindows.csproj" />
+  </Folder>
+  <Folder Name="/pruebas/">
+    <Project Path="pruebas/unitarias/HyperWindows.Nucleo.Pruebas/HyperWindows.Nucleo.Pruebas.csproj" />
+  </Folder>
+</Solution>

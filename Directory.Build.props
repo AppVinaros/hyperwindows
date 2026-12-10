@@ -1,0 +1,35 @@
+<Project>
+  <!-- Reglas comunes a todos los proyectos. Ver docs/CALIDAD.md. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Tipado estricto: cualquier aviso, y en especial los de nulos, rompe la compilación. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+    <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
+
+    <!-- Analizadores de .NET con el conjunto recomendado y el estilo de .editorconfig. -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+
+    <Authors>App Vinaròs</Authors>
+    <Company>App Vinaròs</Company>
+    <Product>HyperWindows</Product>
+    <Copyright>© 2026 App Vinaròs</Copyright>
+    <RepositoryUrl>https://github.com/AppVinaros/hyperwindows</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <!-- Umbrales de las métricas de mantenibilidad (complejidad ciclomática, índice de mantenibilidad, acoplamiento). -->
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)CodeMetricsConfig.txt" />
+  </ItemGroup>
+</Project>

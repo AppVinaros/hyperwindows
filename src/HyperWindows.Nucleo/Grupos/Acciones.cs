@@ -1,0 +1,304 @@
+using System.Drawing;
+using HyperWindows.Nucleo.Geometria;
+using HyperWindows.Nucleo.Plataforma;
+using static HyperWindows.Nucleo.Geometria.Rectangulos;
+
+namespace HyperWindows.Nucleo.Grupos;
+
+/// <summary>Lo que el usuario pide a mano: centrar, colocar en un hueco, elegir distribución o estirar la central.</summary>
+public sealed class Acciones(
+    IVentanas ventanas, IOrdenVentanas orden, IAvisos avisos, Distribucion distribucion, EstadoGrupos estado,
+    Planificador plan, Capas capas, Colocador colocador, Vecindario vecindario) : IAccionesGrupos
+{
+    /// <summary>Aviso cuando se pide algo con el programa en pausa.</summary>
+    public const string AvisoPausa = "HyperWindows está en pausa. Actívalo desde su ventana.";
+
+    /// <summary>Aviso cuando no hay ninguna ventana que centrar.</summary>
+    public const string AvisoSinVentana = "No hay ninguna ventana que se pueda centrar.";
+
+    /// <summary>Aviso cuando no hay vecinas que adaptar.</summary>
+    public const string AvisoSinVecinas = "No hay otras ventanas a la vista en este monitor para adaptar.";
+
+    // Tras soltar el tirador, las demás se recolocan enseguida.
+    const int EsperaTirador = 100;
+
+    /// <inheritdoc/>
+    public void Alternar()
+    {
+        if (!estado.Activo)
+        {
+            avisos.Avisar(AvisoPausa);
+            return;
+        }
+
+        var h = ventanas.Activa();
+        if (!ventanas.Gestionable(h) || ventanas.Minimizada(h))
+        {
+            var visibles = ventanas.Visibles();
+            h = visibles.Count > 0 ? visibles[0] : 0;
+        }
+
+        if (h == 0)
+        {
+            avisos.Avisar(AvisoSinVentana);
+        }
+        else if (estado.ConCentro(h) is { } propia)
+        {
+            estado.Sueltas.Add(h);
+            colocador.Soltar(propia);
+        }
+        else
+        {
+            Centrar(h, null);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void ColocarEn(nint h, Pantalla p, Modo modo, Esquina? e)
+    {
+        if (!ventanas.Gestionable(h))
+        {
+            return;
+        }
+
+        Preparar(h);
+        foreach (var o in estado.Sesiones.Where(x => x.Monitor != p.Nombre).ToList())
+        {
+            Sacar(o, h);
+        }
+
+        var s = estado.DeMonitor(p.Nombre) ?? Formar(h, p, modo, e);
+        if (s == null)
+        {
+            return;
+        }
+
+        s.Modo = modo;
+        if (e is { } esquina)
+        {
+            if (AEsquina(s, h, esquina, p.Area))
+            {
+                colocador.Colocar(s);
+            }
+        }
+        else if (s.Centro != h)
+        {
+            CambiarCentro(s, h, p.Area);
+        }
+        else
+        {
+            colocador.Colocar(s);
+        }
+    }
+
+    void Preparar(nint h)
+    {
+        ventanas.Activar(h);
+        ventanas.Desmaximizar(h);
+        estado.Sueltas.Remove(h);
+    }
+
+    /// <summary>Saca la ventana del grupo de otro monitor.</summary>
+    void Sacar(Sesion o, nint h)
+    {
+        if (o.Centro == h)
+        {
+            colocador.Soltar(o);
+        }
+        else if (o.Miembro(h) is { } m)
+        {
+            o.Miembros.Remove(m);
+        }
+    }
+
+    /// <summary>Todavía no hay grupo en el monitor: se forma si se puede. Devuelve el grupo si aún falta colocar la ventana.</summary>
+    Sesion? Formar(nint h, Pantalla p, Modo modo, Esquina? e)
+    {
+        var habitual = CentroHabitual(p.Area);
+        if (e is not { } esquina)
+        {
+            var v = vecindario.Vecinas(h, p);
+            if (v.Count == 0)
+            {
+                ventanas.Mover(h, Rectangulos.Centro(p.Area, habitual, modo));
+            }
+            else
+            {
+                colocador.Crear(h, p, habitual, v, modo);
+            }
+
+            return null;
+        }
+
+        // Ocupa su esquina y, si ya hay una ventana en el centro, se forma el grupo.
+        var sitio = distribucion.Region(esquina, p.Area, habitual, modo);
+        var centro = vecindario.CentroEn(p, h);
+        if (centro == 0)
+        {
+            ventanas.Mover(h, modo == Modo.EnL ? sitio : Cuadrante(esquina, p.Area));
+            return null;
+        }
+
+        var vecinas = vecindario.Vecinas(centro, p);
+        vecinas[h] = sitio;
+        var s = colocador.Crear(centro, p, ventanas.Marco(centro), vecinas, modo);
+        return s.Miembro(h)?.Esquina == esquina ? null : s;
+    }
+
+    /// <summary>Lleva la ventana a una esquina del grupo. Devuelve si hay que recolocar.</summary>
+    bool AEsquina(Sesion s, nint h, Esquina e, Rectangle area)
+    {
+        var otro = s.Miembros.FirstOrDefault(m => m.Esquina == e && m.Ventana != h);
+        if (s.Centro == h)
+        {
+            return CentralAEsquina(s, h, otro, e, area);
+        }
+
+        if (s.Miembro(h) is { } yo)
+        {
+            s.Mudar(yo, e, area);
+        }
+        else
+        {
+            Entrar(s, h, otro, e, area);
+        }
+
+        return true;
+    }
+
+    /// <summary>La central se va a una esquina y la que estaba allí pasa al centro. Si no hay nadie, el grupo se deshace.</summary>
+    bool CentralAEsquina(Sesion s, nint h, Miembro? otro, Esquina e, Rectangle area)
+    {
+        if (otro == null)
+        {
+            colocador.Soltar(s);
+            ventanas.Mover(h, Cuadrante(e, area));
+            return false;
+        }
+
+        orden.Desfijar(h);
+        (s.Centro, otro.Ventana) = (otro.Ventana, h);
+        return true;
+    }
+
+    /// <summary>Llega una de fuera: la que estaba pasa a una esquina libre o, si no hay, se queda detrás.</summary>
+    static void Entrar(Sesion s, nint h, Miembro? otro, Esquina e, Rectangle area)
+    {
+        if (otro != null)
+        {
+            var libres = Esquinas.Todas.Where(x => s.Miembros.All(m => m.Esquina != x)).ToList();
+            if (libres.Count > 0)
+            {
+                otro.Esquina = libres[0];
+                otro.Original = Cuadrante(libres[0], area);
+            }
+            else
+            {
+                s.Miembros.Remove(otro);
+            }
+        }
+
+        s.Miembros.Add(new Miembro { Ventana = h, Esquina = e, Original = Cuadrante(e, area) });
+    }
+
+    /// <summary>La ventana pasa al centro y la central ocupa su sitio (o la esquina con menos ventanas, si venía de fuera).</summary>
+    void CambiarCentro(Sesion s, nint h, Rectangle area)
+    {
+        var m = s.Miembro(h);
+        if (m == null)
+        {
+            var e = Esquinas.Todas.MinBy(q => s.Miembros.Count(x => x.Esquina == q));
+            m = new Miembro { Ventana = h, Esquina = e, Original = Cuadrante(e, area) };
+            s.Miembros.Add(m);
+        }
+
+        orden.Desfijar(s.Centro);
+        m.Ventana = s.Centro;
+        s.Centro = h;
+        colocador.Colocar(s);
+    }
+
+    /// <inheritdoc/>
+    public void Elegir(nint h, Modo modo)
+    {
+        if (!ventanas.Gestionable(h))
+        {
+            return;
+        }
+
+        ventanas.Activar(h);
+        if (estado.ConCentro(h) is not { } s)
+        {
+            Centrar(h, modo);
+        }
+        else if (s.Modo == modo && !ventanas.Maximizada(h))
+        {
+            estado.Sueltas.Add(h);
+            colocador.Soltar(s);
+        }
+        else
+        {
+            ventanas.Desmaximizar(h);
+            s.Modo = modo;
+            colocador.Colocar(s);
+        }
+    }
+
+    /// <summary>Hace central a la ventana: con el grupo que ya hay en su monitor, o con un grupo nuevo.</summary>
+    void Centrar(nint h, Modo? modo)
+    {
+        estado.Sueltas.Remove(h);
+        var p = capas.PantallaDe(h);
+        if (estado.DeMonitor(p.Nombre) is { } s)
+        {
+            ventanas.Desmaximizar(h); // ya hay una central: se cambian el sitio
+            s.Modo = modo ?? s.Modo;
+            CambiarCentro(s, h, p.Area);
+            return;
+        }
+
+        var vecinas = vecindario.Vecinas(h, p);
+        if (vecinas.Count == 0)
+        {
+            avisos.Avisar(AvisoSinVecinas);
+            return;
+        }
+
+        ventanas.Desmaximizar(h);
+        var r = ventanas.Marco(h);
+        if (!EnZonaCentral(r, p.Area) || !Distribucion.DejaSitio(r, p.Area))
+        {
+            r = CentroHabitual(p.Area);
+        }
+
+        colocador.Crear(h, p, r, vecinas, modo ?? estado.Modo);
+    }
+
+    /// <inheritdoc/>
+    public void EmpezarEstirar(nint h) => estado.Moviendo = h;
+
+    /// <inheritdoc/>
+    public Rectangle Estirar(nint h, Rectangle inicio, Borde b, int d)
+    {
+        if (estado.ConCentro(h) is not { } s || capas.Area(s) is not { } area)
+        {
+            return Rectangle.Empty;
+        }
+
+        var n = Estiramiento.Estirar(inicio, area, b, d);
+        if (ventanas.Marco(h) != n)
+        {
+            ventanas.Mover(h, n);
+        }
+
+        return n;
+    }
+
+    /// <inheritdoc/>
+    public void TerminarEstirar(nint h)
+    {
+        estado.Moviendo = 0;
+        estado.Tocadas.Add(h); // como si la hubiera movido: las demás se recolocan
+        plan.Esperar(EsperaTirador);
+    }
+}
