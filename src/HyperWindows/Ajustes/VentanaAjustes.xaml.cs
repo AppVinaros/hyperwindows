@@ -150,7 +150,7 @@ internal sealed partial class VentanaAjustes : Window
     // ---- atajos
     void AlGrabar(object o, RoutedEventArgs e)
     {
-        if (grabando == o) { DejarDeGrabar(); return; }
+        if (ReferenceEquals(grabando, o)) { DejarDeGrabar(); return; }
         DejarDeGrabar();
         grabando = (Boton)o;
         app.PausarAtajos(true);

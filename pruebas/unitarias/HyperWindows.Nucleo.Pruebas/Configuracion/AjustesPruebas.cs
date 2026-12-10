@@ -213,12 +213,12 @@ public class AjustesPruebas
     [Fact]
     public void Archivos_del_disco_escriben_leen_y_reemplazan()
     {
-        var carpeta = Path.Combine(Path.GetTempPath(), "hw-pruebas-" + Guid.NewGuid().ToString("N"));
+        var carpeta = Path.Join(Path.GetTempPath(), "hw-pruebas-" + Guid.NewGuid().ToString("N"));
         try
         {
             var d = new ArchivosDelDisco();
-            var a = Path.Combine(carpeta, "sub", "a.txt");
-            var b = Path.Combine(carpeta, "sub", "b.txt");
+            var a = Path.Join(carpeta, "sub", "a.txt");
+            var b = Path.Join(carpeta, "sub", "b.txt");
             d.Escribir(a, "uno");
             d.Escribir(b, "dos");
             d.Reemplazar(a, b);

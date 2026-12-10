@@ -189,10 +189,10 @@ internal static class Pagina
     /// <summary>Carga una página de la carpeta «web» del programa; nada de fuera.</summary>
     public static async Task Preparar(WebView2 web, string pagina)
     {
-        var datos = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperWindows", "Terminal");
+        var datos = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperWindows", "Terminal");
         await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, datos).ConfigureAwait(true)).ConfigureAwait(true);
         var w = web.CoreWebView2;
-        w.SetVirtualHostNameToFolderMapping(Servidor, Path.Combine(AppContext.BaseDirectory, "web"), CoreWebView2HostResourceAccessKind.Deny);
+        w.SetVirtualHostNameToFolderMapping(Servidor, Path.Join(AppContext.BaseDirectory, "web"), CoreWebView2HostResourceAccessKind.Deny);
         w.NavigationStarting += (_, e) => e.Cancel = !e.Uri.StartsWith($"https://{Servidor}/", StringComparison.Ordinal);
         w.Navigate($"https://{Servidor}/{pagina}");
     }

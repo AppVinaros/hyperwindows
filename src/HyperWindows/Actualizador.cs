@@ -112,7 +112,7 @@ internal sealed class Actualizador(HttpClient http, Comprobador comprobador) : I
             return new ResultadoInstalar(false, "Se ha abierto la página de la versión nueva para que descargues el instalador.");
         }
 
-        var ruta = Path.Combine(Path.GetTempPath(), $"HyperWindows-Instalador-{LectorVersiones.Texto(v.Numero)}.exe");
+        var ruta = Path.Join(Path.GetTempPath(), $"HyperWindows-Instalador-{LectorVersiones.Texto(v.Numero)}.exe");
         try
         {
             await Descargar(v.Instalador, ruta).ConfigureAwait(true);

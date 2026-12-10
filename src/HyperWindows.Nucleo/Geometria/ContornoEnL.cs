@@ -83,7 +83,7 @@ public static class ContornoEnL
             Point a = v[(k + n - 1) % n], p = v[k], s = v[(k + 1) % n];
             // En sentido horario, el interior queda a la derecha de cada lado: normal (-dy, dx).
             int nx = -Math.Sign(p.Y - a.Y) - Math.Sign(s.Y - p.Y), ny = Math.Sign(p.X - a.X) + Math.Sign(s.X - p.X);
-            q[k] = new PointF(p.X + (nx * dentro), p.Y + (ny * dentro));
+            q[k] = new PointF(p.X + ((float)nx * dentro), p.Y + ((float)ny * dentro));
         }
 
         var curvas = new Curva[n];

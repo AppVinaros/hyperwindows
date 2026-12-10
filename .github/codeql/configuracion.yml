@@ -1,0 +1,12 @@
+# Configuración de CodeQL: el conjunto security-and-quality, menos las reglas que no aplican a este programa.
+name: HyperWindows
+queries:
+  - uses: security-and-quality
+query-filters:
+  # Avisan de cada llamada a Win32 (P/Invoke). HyperWindows existe para mover, recortar y agrupar
+  # ventanas de Windows, y eso solo se puede hacer así. Las llamadas están en src/HyperWindows,
+  # nunca en el núcleo.
+  - exclude:
+      id: cs/call-to-unmanaged-code
+  - exclude:
+      id: cs/unmanaged-code

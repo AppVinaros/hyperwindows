@@ -78,7 +78,7 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         if (IsVisible) VerEntero();
     }
 
-    /// Lo que se hace en cada paso, para rotularlo. Las escenas sin pasos no se pueden ver por partes.
+    /// <summary>Lo que se hace en cada paso, para rotularlo. Las escenas sin pasos no se pueden ver por partes.</summary>
     public static string[] Pasos(Escena e) => e switch
     {
         Escena.Arrastrar => ["Coge la ventana por arriba", "Llévala a otro hueco: se ilumina", "Suelta: las dos se cambian el sitio"],
@@ -104,7 +104,7 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         if (Quieto) Colocar(true);
     }
 
-    /// Toda la demostración, una y otra vez.
+    /// <summary>Toda la demostración, una y otra vez.</summary>
     public void VerEntero() => Empezar(async t =>
     {
         if (escena == Escena.Llegada && !Quieto) { fuera = true; donde[Principal] = Sitio(Principal); }
@@ -126,7 +126,7 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         if (!Quieto) Reiniciar();
     }
 
-    /// Un solo paso: se coloca todo como estaría al llegar a él, se hace y se queda ahí.
+    /// <summary>Un solo paso: se coloca todo como estaría al llegar a él, se hace y se queda ahí.</summary>
     public void VerPaso(int n) => Empezar(async t =>
     {
         var g = Guion();
@@ -146,7 +146,7 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         Reiniciar();
         var t = (guion = new()).Token;
         try { await f(t); if (Quieto) Colocar(true); }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) { /* otra escena ha empezado: esta se abandona */ }
     }
 
     Task Espera(int ms, CancellationToken t) => saltando || Quieto ? Task.CompletedTask : Task.Delay(ms, t);
@@ -206,8 +206,9 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         while (!saltando && !Quieto && reloj.ElapsedMilliseconds < dura)
         {
             double x = reloj.ElapsedMilliseconds / dura, s = x * x * (3 - 2 * x);
-            puntero = de + (a - de) * s;
-            if (cogida >= 0) Arrastrar(puntero.Value);
+            var ahora = de + (a - de) * s;
+            puntero = ahora;
+            if (cogida >= 0) Arrastrar(ahora);
             await Task.Delay(12, t);
         }
         puntero = a;
@@ -228,14 +229,21 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         if (fuera && v == Principal) r.Y = Alto + 60;
         return r;
     }
-    void Colocar(bool ya) { for (int i = 0; ya && i < 5; i++) if (i != cogida) donde[i] = Sitio(i); InvalidateVisual(); }
+    void Colocar(bool ya)
+    {
+        for (int i = 0; ya && i < 5; i++)
+        {
+            if (i != cogida) donde[i] = Sitio(i);
+        }
+        InvalidateVisual();
+    }
     P Maximizar(int v) { var r = Sitio(v); return new P(r.Right - 92, r.Y + Titulo / 2); }
     Rect Panel()
     {
         var m = Maximizar(Principal);
         return new Rect(Math.Min(m.X - 420, Ancho - 900), m.Y + 46, 860, 220);
     }
-    Rect Miniatura(int i) { var p = Panel(); return new Rect(p.X + 30 + i * 276, p.Y + 30, 248, 160); }
+    Rect Miniatura(int i) { var p = Panel(); return new Rect(p.X + 30 + i * 276.0, p.Y + 30, 248, 160); }
 
     static readonly Modo[] Modos = [Modo.EnL, Modo.Molinete, Modo.Columnas];
     int Puesta => Array.IndexOf(Modos, modo);
@@ -450,7 +458,7 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         }
     }
 
-    /// Para la demostración al cerrar la ventana que la contiene.
+    /// <summary>Para la demostración al cerrar la ventana que la contiene.</summary>
     public void Dispose()
     {
         CompositionTarget.Rendering -= Cuadro;

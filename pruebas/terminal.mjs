@@ -13,9 +13,9 @@ try {
   const t = (await (await fetch('http://127.0.0.1:9333/json')).json()).find(x => x.url.includes('terminal.local'));
   ws = new WebSocket(t.webSocketDebuggerUrl);
   await new Promise(r => ws.onopen = r);
-  let id = 0; const pend = {};
-  ws.onmessage = e => { const m = JSON.parse(e.data); if (pend[m.id]) pend[m.id](m); else if (m.method === 'Runtime.exceptionThrown') console.log('EXCEPCIÓN', JSON.stringify(m.params.exceptionDetails).slice(0, 600)); };
-  const cdp = (method, params = {}) => new Promise(r => { pend[++id] = r; ws.send(JSON.stringify({ id, method, params })); });
+  let id = 0; const pend = new Map();
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } else if (m.method === 'Runtime.exceptionThrown') console.log('EXCEPCIÓN', JSON.stringify(m.params.exceptionDetails).slice(0, 600)); };
+  const cdp = (method, params = {}) => new Promise(r => { pend.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
   await cdp('Runtime.enable');
   const js = async s => { const r = await cdp('Runtime.evaluate', { expression: s, returnByValue: true }); return r.result.exceptionDetails ? 'ERR ' + r.result.exceptionDetails.exception.description : r.result.result.value; };
   const tecla = async (key, code, vk, text, modifiers = 0) => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk, text, modifiers }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, modifiers }); };

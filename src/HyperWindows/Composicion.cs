@@ -17,7 +17,7 @@ namespace HyperWindows;
 internal static class Composicion
 {
     static readonly string RutaAjustes =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperWindows", "ajustes.json");
+        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperWindows", "ajustes.json");
 
     /// <summary>Registra todas las piezas. <paramref name="prueba"/> no es null en las pruebas de integración.</summary>
     public static ServiceProvider Montar(ModoPrueba? prueba, RegistroErrores errores)

@@ -14,7 +14,7 @@ internal sealed class RegistroErrores(string ruta)
 
     /// <summary>Ruta de siempre.</summary>
     public static string RutaPorDefecto { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperWindows", "registro.log");
+        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperWindows", "registro.log");
 
     /// <summary>Errores de los que el programa puede seguir: todos menos los que dejan el proceso tocado.</summary>
     public static bool Recuperable(Exception e) => e is not (OutOfMemoryException or StackOverflowException or AccessViolationException);

@@ -43,7 +43,7 @@ static class P {
    F[4].WindowState=FormWindowState.Minimized; Esp(1100); Ok("al minimizar la central vuelven a sus esquinas",M(F[2]).Top==A.Y+A.Height/2&&M(F[1]).Height==A.Height/2); }
  static bool EnHueco(Form f,int i)=>M(f)==Q(i);
  static void PulsaTrozo(Form f,double fx,double fy){ var b=Boton(f); Raton(new(b.X-80,b.Y+80)); Raton(b); Esp(1300); if(!Panel(out var p)){Ok("panel",false);return;} Raton(new(p.X+(int)(p.Width*fx),p.Y+(int)(p.Height*fy))); Esp(150); Foto("H0.png"); Clic(); Esp(1300); }
- static void Huecos(){ var c=new Rectangle(A.X+480,A.Y+258,960,516); Point T(Form f)=>new(M(f).X+(f==F[2]||f==F[3]&&false?700:200),M(f).Y+14);
+ static void Huecos(){ var c=new Rectangle(A.X+480,A.Y+258,960,516); Point T(Form f)=>new(M(f).X+(f==F[2]?700:200),M(f).Y+14);
    Ok("de partida, cada una en su hueco",Enumerable.Range(0,4).All(i=>EnHueco(F[i],i)));
    ArrastraA(F[4],T(F[4]),new(A.X+200,A.Y+300),"H1.png"); Ver("central a la esquina 1"); Ok("central arrastrada a una esquina: se cambian el sitio",EnHueco(F[4],0)&&M(F[0])==c&&Cortada(F[4])&&Fija(F[0]));
    ArrastraA(F[4],new(M(F[4]).X+200,M(F[4]).Y+14),new(A.X+960,A.Y+500),"H2.png"); Ver("esquina al centro"); Ok("esquina arrastrada al centro: se cambian",EnHueco(F[0],0)&&M(F[4])==c&&Fija(F[4]));

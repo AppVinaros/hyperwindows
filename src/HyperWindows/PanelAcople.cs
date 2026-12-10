@@ -267,7 +267,8 @@ internal sealed class PanelAcople : FormaFlotante
             return DibujoDistribucion.Nombre(modo);
         }
 
-        return encima!.Value.Hueco == null && esCentral ? "Soltar" : DibujoDistribucion.Nombre(encima.Value.Hueco);
+        var hueco = encima!.Value.Hueco;
+        return hueco == null && esCentral ? "Soltar" : DibujoDistribucion.Nombre(hueco);
     }
 
     static void Pintar(Graphics g, Rectangle r, Color c, int radio)

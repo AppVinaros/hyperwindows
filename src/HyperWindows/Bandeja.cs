@@ -22,7 +22,7 @@ internal sealed class Bandeja : IAvisos, IDisposable
 
     public Bandeja()
     {
-        dibujo = new Icon(Path.Combine(AppContext.BaseDirectory, "icono.ico"), SystemInformation.SmallIconSize);
+        dibujo = new Icon(Path.Join(AppContext.BaseDirectory, "icono.ico"), SystemInformation.SmallIconSize);
         icono = new NotifyIcon { Icon = dibujo, Text = "HyperWindows", Visible = true, ContextMenuStrip = menu };
         icono.BalloonTipClicked += (_, _) =>
         {

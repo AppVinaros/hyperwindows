@@ -134,7 +134,7 @@ internal static class AcopladorWindows
     const int Intentos = 3, EsperaMs = 400, Holgura = 3;
     static readonly Guid Estaticos = new("3D7594B4-9974-547F-BD9A-9B404E98D699");
     static readonly Guid Estaticos2 = new("8AFD7659-7B86-5A2F-95FE-BD4DABEA8EB1");
-    static readonly string Diario = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperWindows", "grupos-windows.log");
+    static readonly string Diario = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperWindows", "grupos-windows.log");
 
     [StructLayout(LayoutKind.Sequential)]
     struct RectF

@@ -34,12 +34,12 @@ static class Animaciones
             fotos.Add((b, reloj.ElapsedMilliseconds));
         });
         long fin = reloj.ElapsedMilliseconds;
-        var dir = Directory.CreateDirectory(Path.Combine(carpeta, nombre)).FullName;
+        var dir = Directory.CreateDirectory(Path.Join(carpeta, nombre)).FullName;
         for (int i = 0; i < fotos.Count; i++)
         {
             var png = new PngBitmapEncoder();
             png.Frames.Add(BitmapFrame.Create(fotos[i].Foto));
-            using var s = File.Create(Path.Combine(dir, $"{i:000}-{(i + 1 < fotos.Count ? fotos[i + 1].Ms : fin) - fotos[i].Ms}.png"));
+            using var s = File.Create(Path.Join(dir, $"{i:000}-{(i + 1 < fotos.Count ? fotos[i + 1].Ms : fin) - fotos[i].Ms}.png"));
             png.Save(s);
         }
         Console.WriteLine($"{nombre}: {fotos.Count} fotos, {fin} ms");

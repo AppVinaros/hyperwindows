@@ -38,8 +38,9 @@ public class MotorPruebas
 
         Assert.Contains(c, b.E.Fijadas);
         var fondo = Assert.Single(b.Fondos.Creados);
-        Assert.Equal(4, fondo.Ultimo!.Value.Vecinas.Count);
-        Assert.True(fondo.Ultimo.Value.Entero);
+        var ultimo = fondo.Ultimo!.Value;
+        Assert.Equal(4, ultimo.Vecinas.Count);
+        Assert.True(ultimo.Entero);
         Assert.Equal(5, b.Consulta.Colocadas);
     }
 

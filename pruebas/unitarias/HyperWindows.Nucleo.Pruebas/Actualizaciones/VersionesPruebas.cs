@@ -177,9 +177,13 @@ public class VersionesPruebas
         var datos = Encoding.UTF8.GetBytes("instalador");
         var buena = Convert.ToHexString(SHA256.HashData(datos));
 
-        Assert.True(Huellas.Coincide(new MemoryStream(datos), buena.ToLowerInvariant()));
-        Assert.True(Huellas.Coincide(new MemoryStream(datos), buena));
-        Assert.False(Huellas.Coincide(new MemoryStream(Encoding.UTF8.GetBytes("cambiado")), buena));
-        Assert.Throws<ArgumentNullException>(() => Huellas.Coincide(new MemoryStream(datos), null!));
+        using var minusculas = new MemoryStream(datos);
+        using var mayusculas = new MemoryStream(datos);
+        using var cambiado = new MemoryStream(Encoding.UTF8.GetBytes("cambiado"));
+        using var sinHuella = new MemoryStream(datos);
+        Assert.True(Huellas.Coincide(minusculas, buena.ToLowerInvariant()));
+        Assert.True(Huellas.Coincide(mayusculas, buena));
+        Assert.False(Huellas.Coincide(cambiado, buena));
+        Assert.Throws<ArgumentNullException>(() => Huellas.Coincide(sinHuella, null!));
     }
 }
