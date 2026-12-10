@@ -53,7 +53,7 @@ public sealed class Cortes(IVentanas ventanas, IFormas formas, IEspejos espejos,
     {
         AnotarVueltas();
         var ahora = new Dictionary<nint, nint>();
-        foreach (var s in estado.Sesiones.Where(s => s.Modo == Modo.EnL))
+        foreach (var s in estado.Sesiones.Where(s => Distribuciones.Recorta(s.Modo)))
         {
             foreach (var m in s.Miembros)
             {
@@ -86,9 +86,9 @@ public sealed class Cortes(IVentanas ventanas, IFormas formas, IEspejos espejos,
                 ahora[m.Ventana] = m.Original;
             }
 
-            if (s.Modo == Modo.Columnas && !s.Libre.IsEmpty)
+            if (Distribuciones.EstiraCentral(s.Modo) && !s.Libre.IsEmpty)
             {
-                ahora[s.Centro] = s.Libre; // columnas la estira de arriba abajo
+                ahora[s.Centro] = s.Libre; // la distribución la estira: vuelve a su tamaño
             }
         }
 

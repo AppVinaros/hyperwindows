@@ -4,13 +4,13 @@ using HyperWindows.Nucleo.Plataforma;
 
 namespace HyperWindows.Nucleo.Grupos;
 
-/// <summary>Plancha de fondo de cada grupo en L y orden de apilado de la central.</summary>
+/// <summary>Plancha de fondo de cada grupo y orden de apilado de la central.</summary>
 public sealed class Capas(IVentanas ventanas, IPantallas pantallas, IOrdenVentanas orden, IFabricaFondos fondos, Distribucion distribucion, EstadoGrupos estado)
 {
-    /// <summary>Ajusta la plancha a la central y a las vecinas que se ven. Fuera de L la quita.</summary>
+    /// <summary>Ajusta la plancha (separaciones y contornos, en cualquier distribución) a la central y a las vecinas que se ven.</summary>
     public void PonerFondo(Sesion s)
     {
-        if (s.Modo != Modo.EnL || pantallas.Buscar(s.Monitor) is not { } pantalla)
+        if (pantallas.Buscar(s.Monitor) is not { } pantalla)
         {
             s.QuitarFondo();
             return;
@@ -31,10 +31,10 @@ public sealed class Capas(IVentanas ventanas, IPantallas pantallas, IOrdenVentan
     /// <param name="forzar">Ponerla encima aunque la activa sea otra (recién creado: lo acaba de pedir el usuario).</param>
     public void Superponer(Sesion s, bool forzar = false)
     {
-        if (s.Modo != Modo.EnL)
+        if (!Distribuciones.Encima(s.Modo))
         {
-            orden.Desfijar(s.Centro);
-            s.QuitarFondo();
+            orden.Desfijar(s.Centro); // fuera de L nadie tapa a nadie: la central no tiene que ir encima
+            PonerFondo(s);
             return;
         }
 

@@ -10,11 +10,11 @@ public readonly record struct ZonaDibujo(Rectangle Zona, Esquina? Hueco);
 /// <summary>Dibujo en miniatura de las distribuciones, como los del panel del botón de maximizar.</summary>
 public static class DibujoDistribucion
 {
-    /// <summary>Las distribuciones, en el orden en que se enseñan.</summary>
-    public static IReadOnlyList<Modo> Modos { get; } = [Modo.EnL, Modo.Molinete, Modo.Columnas];
+    /// <summary>Las distribuciones con cuatro ventanas, en el orden en que se enseñan.</summary>
+    public static IReadOnlyList<Modo> Modos => Distribuciones.Completas;
 
-    /// <summary>Nombre corto de una distribución.</summary>
-    public static string Nombre(Modo m) => m == Modo.EnL ? "En L" : m.ToString();
+    /// <summary>Nombre corto de una distribución con cuatro ventanas.</summary>
+    public static string Nombre(Modo m) => Distribuciones.Nombre(m);
 
     /// <summary>Nombre corto de un hueco.</summary>
     public static string Nombre(Esquina? e) => e switch
@@ -26,39 +26,82 @@ public static class DibujoDistribucion
         _ => "Abajo izq.",
     };
 
-    /// <summary>La central del dibujo: un 40 % del tamaño, centrada.</summary>
-    public static Rectangle Centro(Rectangle d, Modo m) =>
-        Rectangulos.Centro(d, new Rectangle(d.X + (d.Width * 3 / 10), d.Y + (d.Height * 3 / 10), d.Width * 4 / 10, d.Height * 4 / 10), m);
-
-    /// <summary>Las cuatro zonas de alrededor de la central <paramref name="c"/> en el dibujo <paramref name="a"/>.</summary>
-    public static IReadOnlyList<ZonaDibujo> Zonas(Rectangle a, Rectangle c, Modo m)
+    /// <summary>
+    /// Esquinas que se dibujan: las de los puestos fijos de la distribución (abanico), las del grupo si se dan,
+    /// o las cuatro. Al lado, si el grupo no dice dónde está la otra, a la derecha.
+    /// </summary>
+    public static IReadOnlySet<Esquina> Ocupadas(Modo m, IReadOnlySet<Esquina>? grupo)
     {
-        int medio = a.Top + (a.Height / 2);
-        return m switch
+        if (Distribuciones.Puestos(m) is { } puestos)
         {
-            Modo.EnL => [.. Esquinas.Todas.Select(e => new ZonaDibujo(Rectangulos.Cuadrante(e, a), e))],
-            Modo.Columnas =>
-            [
-                new(Rectangle.FromLTRB(a.Left, a.Top, c.Left, medio), Esquina.ArribaIzq), new(Rectangle.FromLTRB(a.Left, medio, c.Left, a.Bottom), Esquina.AbajoIzq),
-                new(Rectangle.FromLTRB(c.Right, a.Top, a.Right, medio), Esquina.ArribaDer), new(Rectangle.FromLTRB(c.Right, medio, a.Right, a.Bottom), Esquina.AbajoDer),
-            ],
-            _ =>
-            [
-                new(Rectangle.FromLTRB(a.Left, a.Top, c.Right, c.Top), Esquina.ArribaIzq), new(Rectangle.FromLTRB(c.Right, a.Top, a.Right, c.Bottom), Esquina.ArribaDer),
-                new(Rectangle.FromLTRB(c.Left, c.Bottom, a.Right, a.Bottom), Esquina.AbajoDer), new(Rectangle.FromLTRB(a.Left, c.Top, c.Left, a.Bottom), Esquina.AbajoIzq),
-            ],
-        };
+            return puestos.ToHashSet();
+        }
+
+        if (m == Modo.AlLado && grupo is not { Count: 1 })
+        {
+            return new HashSet<Esquina> { Esquina.AbajoDer };
+        }
+
+        return grupo is { Count: > 0 } g ? g : Esquinas.Todas.ToHashSet();
+    }
+
+    /// <summary>La central del dibujo: un 40 % del tamaño, centrada, estirada como la estire la distribución.</summary>
+    public static Rectangle Centro(Rectangle d, Modo m, IReadOnlySet<Esquina>? grupo = null)
+    {
+        int w = d.Width * 4 / 10, h = d.Height * 4 / 10;
+        var libre = new Rectangle(d.X + ((d.Width - w) / 2), d.Y + ((d.Height - h) / 2), w, h);
+        return Rectangulos.Centro(d, libre, m, Ocupadas(m, grupo));
+    }
+
+    /// <summary>Las zonas de alrededor de la central <paramref name="c"/> en el dibujo <paramref name="a"/>: una por ventana, con la forma que toma según cuántas haya.</summary>
+    public static IReadOnlyList<ZonaDibujo> Zonas(Rectangle a, Rectangle c, Modo m, IReadOnlySet<Esquina>? grupo = null)
+    {
+        var ocupadas = Ocupadas(m, grupo);
+        return
+        [
+            .. Esquinas.Todas.Where(ocupadas.Contains)
+                .Select(e => new ZonaDibujo(Formas.DeLa(e, ocupadas, m).Select(x => Trozo(x, a, c, m)).Where(Rectangulos.TieneSuperficie).DefaultIfEmpty().Aggregate(Rectangle.Union), e))
+                .Where(z => Rectangulos.TieneSuperficie(z.Zona)),
+        ];
     }
 
     /// <summary>Hueco del dibujo bajo el punto: la central si está dentro de ella; si no, la zona más cercana.</summary>
-    public static Esquina? HuecoEn(Point p, Rectangle dibujo, Modo m)
+    public static Esquina? HuecoEn(Point p, Rectangle dibujo, Modo m, IReadOnlySet<Esquina>? grupo = null)
     {
-        var c = Centro(dibujo, m);
+        var c = Centro(dibujo, m, grupo);
         if (p.Y >= dibujo.Bottom || c.Contains(p))
         {
-            return null; // el rótulo de debajo cuenta como el centro
+            return null; // lo de debajo del dibujo cuenta como el centro
         }
 
-        return Zonas(dibujo, c, m).MinBy(z => Rectangulos.Hasta(p, z.Zona)).Hueco;
+        return Zonas(dibujo, c, m, grupo).MinBy(z => Rectangulos.Hasta(p, z.Zona)).Hueco;
+    }
+
+    /// <summary>El trozo de una esquina en el dibujo, antes de repartir las vacías.</summary>
+    static Rectangle Trozo(Esquina e, Rectangle a, Rectangle c, Modo m)
+    {
+        bool d = Rectangulos.EsDerecha(e), b = Rectangulos.EsAbajo(e);
+        int medioY = a.Top + (a.Height / 2), medioX = a.Left + (a.Width / 2);
+        return m switch
+        {
+            Modo.Columnas => Rectangle.FromLTRB(d ? c.Right : a.Left, b ? medioY : a.Top, d ? a.Right : c.Left, b ? a.Bottom : medioY),
+            Modo.Filas => Rectangle.FromLTRB(d ? medioX : a.Left, b ? c.Bottom : a.Top, d ? a.Right : medioX, b ? a.Bottom : c.Top),
+            Modo.Molinete => e switch
+            {
+                Esquina.ArribaIzq => Rectangle.FromLTRB(a.Left, a.Top, c.Right, c.Top),
+                Esquina.ArribaDer => Rectangle.FromLTRB(c.Right, a.Top, a.Right, c.Bottom),
+                Esquina.AbajoDer => Rectangle.FromLTRB(c.Left, c.Bottom, a.Right, a.Bottom),
+                _ => Rectangle.FromLTRB(a.Left, c.Top, c.Left, a.Bottom),
+            },
+            Modo.Abanico => e switch
+            {
+                Esquina.ArribaIzq => Rectangle.FromLTRB(a.Left, a.Top, c.Left, a.Bottom),
+                Esquina.ArribaDer => Rectangle.FromLTRB(c.Left, a.Top, c.Right, c.Top),
+                Esquina.AbajoDer => Rectangle.FromLTRB(c.Right, a.Top, a.Right, a.Bottom),
+                _ => Rectangle.Empty,
+            },
+            Modo.AlLado => d ? Rectangle.FromLTRB(c.Right, a.Top, a.Right, a.Bottom) : Rectangle.FromLTRB(a.Left, a.Top, c.Left, a.Bottom),
+            _ => Rectangulos.Cuadrante(e, a),
+        };
     }
 }

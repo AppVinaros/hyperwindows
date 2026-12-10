@@ -21,14 +21,15 @@ public readonly record struct Estructura(Modo Modo, Rectangle Centro, bool DelGr
 /// <summary>Qué hueco ocupa una ventana: su distribución y su esquina (null: es la central).</summary>
 /// <param name="Modo">Distribución del grupo.</param>
 /// <param name="Esquina">Esquina, o null si es la central.</param>
-public readonly record struct Sitio(Modo Modo, Esquina? Esquina);
+public readonly record struct Sitio(Modo Modo, Esquina? Esquina, int Vecinas = Sesion.EsquinasLlenas, IReadOnlySet<Esquina>? Ocupadas = null);
 
 /// <summary>Un grupo tal como lo ven el tirador y el panel.</summary>
 /// <param name="Centro">La central.</param>
 /// <param name="Modo">Distribución.</param>
 /// <param name="Ventanas">Las de alrededor y la plancha de fondo.</param>
 /// <param name="Barras">Las barras que se pueden arrastrar: bordes de la central y líneas entre vecinas.</param>
-public sealed record GrupoVisible(nint Centro, Modo Modo, IReadOnlySet<nint> Ventanas, IReadOnlyList<Barra> Barras);
+/// <param name="Ocupadas">Esquinas con ventana, que deciden la forma.</param>
+public sealed record GrupoVisible(nint Centro, Modo Modo, IReadOnlySet<nint> Ventanas, IReadOnlyList<Barra> Barras, IReadOnlySet<Esquina>? Ocupadas = null);
 
 /// <summary>Ilumina, mientras se arrastra una ventana, el hueco en el que va a caer.</summary>
 public interface IGuia
@@ -46,6 +47,9 @@ public interface IGuia
 /// <summary>Preguntas sobre los grupos, para la interfaz.</summary>
 public interface IConsultaGrupos
 {
+    /// <summary>El usuario ha elegido otra distribución para un número de ventanas: hay que guardarla en los ajustes.</summary>
+    event EventHandler<Preferencia>? Preferido;
+
     /// <summary>Ventanas que hay colocadas, contando las centrales.</summary>
     int Colocadas { get; }
 
@@ -110,6 +114,9 @@ public interface IControlMotor
 
     /// <summary>Cambia la distribución de todos los grupos.</summary>
     void CambiarModo(Modo m);
+
+    /// <summary>Cambia la distribución de los grupos con ese número de ventanas alrededor (menos de cuatro).</summary>
+    void Preferir(int vecinas, Modo m);
 
     /// <summary>Suelta todo y vuelve a empezar con los ajustes de ahora.</summary>
     void Reiniciar();

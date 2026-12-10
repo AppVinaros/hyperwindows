@@ -65,7 +65,7 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
             return Central.Soltada;
         }
 
-        s.Libre = s.Modo == Modo.Columnas ? new Rectangle(c.X, s.Libre.Y, c.Width, s.Libre.Height) : c;
+        s.Libre = Rectangulos.Libre(s.Modo, c, s.Libre);
         return Central.Cambia;
     }
 
@@ -78,7 +78,12 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
             return true;
         }
 
-        if (s.Modo == Modo.EnL)
+        if (s.Modo == Modo.AlLado)
+        {
+            return false; // va pegada a un lado: solo deja de ser la central si cambia de monitor
+        }
+
+        if (Distribuciones.Encima(s.Modo))
         {
             return !EnZonaCentral(c, area) && !distribucion.CabeEnL(area, c); // en L vale cualquier sitio mientras quede hueco para las demás
         }

@@ -23,7 +23,8 @@ public sealed class Colocador(
             return;
         }
 
-        var centro = Rectangulos.Centro(area, s.Libre, s.Modo);
+        Ajustar(s);
+        var centro = Rectangulos.Centro(area, s.Libre, s.Modo, s.Ocupadas);
         if (ventanas.Marco(s.Centro) != centro)
         {
             ventanas.Mover(s.Centro, centro);
@@ -38,6 +39,26 @@ public sealed class Colocador(
         cortes.Marcar();
         capas.Superponer(s, forzar: s.EsperadoCentro.IsEmpty); // recién creado: lo acaba de pedir el usuario
         plan.Asentar();
+    }
+
+    /// <summary>
+    /// La distribución depende de cuántas ventanas haya: la que el usuario eligió para ese número. Las que usan puestos fijos
+    /// (el abanico) reparten a las ventanas de izquierda a derecha.
+    /// </summary>
+    void Ajustar(Sesion s)
+    {
+        s.Modo = estado.ModoPara(s.Miembros.Count);
+        if (Distribuciones.Puestos(s.Modo) is not { } puestos || s.Miembros.Count != puestos.Count || s.Ocupadas.SetEquals(puestos))
+        {
+            return;
+        }
+
+        // A igual altura de izquierda a derecha, la de más arriba primero.
+        var deIzquierdaADerecha = s.Miembros.OrderBy(m => Rectangulos.Medio(ventanas.Marco(m.Ventana)).X).ThenBy(m => ventanas.Marco(m.Ventana).Y).ToList();
+        for (int i = 0; i < puestos.Count; i++)
+        {
+            deIzquierdaADerecha[i].Esquina = puestos[i];
+        }
     }
 
     void ColocarEsquina(Sesion s, Esquina esquina, List<Miembro> l, Rectangle area, Rectangle centro, Dictionary<Esquina, Rectangle>? sitios)
@@ -56,7 +77,7 @@ public sealed class Colocador(
     /// <summary>Sitio de una ventana suelta en su región: entera, o en el mayor hueco libre si no sabe ponerse en L.</summary>
     Rectangle Sitio(Sesion s, nint h, Rectangle r, Rectangle centro)
     {
-        if (s.Modo != Modo.EnL || !AjustarOtras || ventanas.SabeFluir(h))
+        if (!Distribuciones.Recorta(s.Modo) || !AjustarOtras || ventanas.SabeFluir(h))
         {
             return r;
         }
@@ -86,7 +107,7 @@ public sealed class Colocador(
     }
 
     bool SePuedeEncajar(Sesion s, List<Miembro> l) =>
-        s.Modo == Modo.EnL && AjustarOtras && l.Count == Sesion.EsquinasLlenas
+        Distribuciones.Recorta(s.Modo) && AjustarOtras && l.Count == Sesion.EsquinasLlenas
         && l.DistinctBy(m => m.Esquina).Count() == Sesion.EsquinasLlenas && !l.Any(m => ventanas.Minimizada(m.Ventana));
 
     Pieza Pieza(Miembro m, Rectangle area, Rectangle centro, Sesion s)
@@ -121,8 +142,8 @@ public sealed class Colocador(
             ventanas.Mover(m.Ventana, m.Original);
         }
 
-        // La central vuelve al alto que tenía si el modo columnas la había estirado.
-        if (s.Modo == Modo.Columnas && ventanas.Existe(s.Centro) && capas.EnSuSitio(s.Centro) && ventanas.Marco(s.Centro) == s.EsperadoCentro)
+        // La central vuelve al tamaño que tenía si la distribución la había estirado.
+        if (Distribuciones.EstiraCentral(s.Modo) && ventanas.Existe(s.Centro) && capas.EnSuSitio(s.Centro) && ventanas.Marco(s.Centro) == s.EsperadoCentro)
         {
             ventanas.Mover(s.Centro, s.Libre);
         }

@@ -19,6 +19,7 @@ internal sealed class Tirador : FormaFlotante
 
     readonly IAccionesGrupos acciones;
     readonly IConsultaGrupos grupos;
+    readonly Apariencia apariencia;
     readonly Temporizador reloj = new() { Interval = 40 };
     (nint Centro, Barra Barra)? actual;
     Rectangle inicio;
@@ -27,13 +28,13 @@ internal sealed class Tirador : FormaFlotante
     bool arrastrando;
     long desde, ultimo;
 
-    public Tirador(IAccionesGrupos acciones, IConsultaGrupos grupos)
+    public Tirador(IAccionesGrupos acciones, IConsultaGrupos grupos, Apariencia apariencia)
         : base("HyperWindows.Tirador", Estilos.NoActiva | Estilos.Herramienta | Estilos.Encima)
     {
-        (this.acciones, this.grupos) = (acciones, grupos);
+        (this.acciones, this.grupos, this.apariencia) = (acciones, grupos, apariencia);
         DoubleBuffered = true;
         ResizeRedraw = true;
-        BackColor = Color.FromArgb(32, 32, 32);
+        BackColor = apariencia.Separacion;
         reloj.Tick += (_, _) => Vigilar();
         reloj.Start();
     }
@@ -190,12 +191,13 @@ internal sealed class Tirador : FormaFlotante
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
+        g.Clear(apariencia.Separacion); // va encima de la separación: mismo color
         g.SmoothingMode = SmoothingMode.AntiAlias;
         int largo = 44 * DeviceDpi / 96, grueso = 4 * DeviceDpi / 96;
         var r = Vertical
             ? new Rectangle((Width - grueso) / 2, (Height - largo) / 2, grueso, largo)
             : new Rectangle((Width - largo) / 2, (Height - grueso) / 2, largo, grueso);
-        using var b = new SolidBrush(arrastrando ? SystemColors.Highlight : Color.FromArgb(200, 200, 200));
+        using var b = new SolidBrush(arrastrando ? SystemColors.Highlight : apariencia.Barra);
         using var p = new GraphicsPath();
         p.AddRoundedRectangle(r, new Size(grueso, grueso));
         g.FillPath(b, p);

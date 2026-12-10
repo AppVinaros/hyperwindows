@@ -94,7 +94,39 @@ public static class Rectangulos
     public static Rectangle CentroHabitual(Rectangle area) =>
         new(area.X + (area.Width / 4), area.Y + (area.Height / 4), area.Width / 2, area.Height / 2);
 
-    /// <summary>Rectángulo de la ventana central según la distribución. En columnas ocupa todo el alto.</summary>
-    public static Rectangle Centro(Rectangle area, Rectangle libre, Modo modo) =>
-        modo == Modo.Columnas ? new Rectangle(libre.X, area.Y, libre.Width, area.Height) : libre;
+    /// <summary>
+    /// Rectángulo de la ventana central según la distribución: en columnas, todo el alto; en filas, todo el ancho; en abanico,
+    /// hasta abajo; al lado, todo el alto pegada al lado contrario de la otra ventana (la de la derecha si no se dice).
+    /// </summary>
+    /// <param name="area">Zona de trabajo.</param>
+    /// <param name="libre">Rectángulo que el usuario dio a la central.</param>
+    /// <param name="modo">Distribución.</param>
+    /// <param name="ocupadas">Esquinas con ventana. Solo cuenta al lado.</param>
+    public static Rectangle Centro(Rectangle area, Rectangle libre, Modo modo, IReadOnlySet<Esquina>? ocupadas = null) => modo switch
+    {
+        Modo.Columnas => new Rectangle(libre.X, area.Y, libre.Width, area.Height),
+        Modo.Filas => new Rectangle(area.X, libre.Y, area.Width, libre.Height),
+        Modo.Abanico => Rectangle.FromLTRB(libre.Left, libre.Top, libre.Right, area.Bottom),
+        Modo.AlLado => AlLado(area, libre, ocupadas?.Any(e => !EsDerecha(e)) == true),
+        _ => libre,
+    };
+
+    static Rectangle AlLado(Rectangle area, Rectangle libre, bool otraALaIzquierda)
+    {
+        int ancho = Math.Min(libre.Width, area.Width);
+        return new Rectangle(otraALaIzquierda ? area.Right - ancho : area.Left, area.Y, ancho, area.Height);
+    }
+
+    /// <summary>
+    /// Lo que se apunta como rectángulo de la central cuando el usuario la estira o la mueve: lo que la distribución le impone
+    /// (todo el alto, todo el ancho…) no cuenta, para que al soltar el grupo vuelva al tamaño que tenía.
+    /// </summary>
+    public static Rectangle Libre(Modo modo, Rectangle ahora, Rectangle antes) => modo switch
+    {
+        Modo.Columnas => new Rectangle(ahora.X, antes.Y, ahora.Width, antes.Height),
+        Modo.Filas => new Rectangle(antes.X, ahora.Y, antes.Width, ahora.Height),
+        Modo.Abanico => new Rectangle(ahora.X, ahora.Y, ahora.Width, antes.Height),
+        Modo.AlLado => antes with { Width = ahora.Width },
+        _ => ahora,
+    };
 }

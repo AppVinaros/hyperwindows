@@ -310,7 +310,7 @@ public class MotorPruebas
         b.Arrastrar(c, r);
         Assert.Equal(r, b.Sesion!.Libre);
         Assert.Equal(Region(b, Esquina.ArribaIzq, r, Modo.Molinete), b.E[esq[0]].Marco);
-        Assert.Empty(b.Fondos.Creados);
+        Assert.Single(b.Fondos.Creados); // separaciones y contornos también en molinete
         Assert.Empty(b.E.Recortes);
     }
 
@@ -522,7 +522,8 @@ public class MotorPruebas
         Assert.Empty(b.E.Recortes);
         Assert.Empty(b.E.Marcas);
         Assert.DoesNotContain(c, b.E.Fijadas);
-        Assert.True(b.Fondos.Creados[0].Liberado);
+        var fondo = Assert.Single(b.Fondos.Creados); // la misma plancha sigue, ahora con los rectángulos del molinete
+        Assert.False(fondo.Liberado);
     }
 
     [Fact]

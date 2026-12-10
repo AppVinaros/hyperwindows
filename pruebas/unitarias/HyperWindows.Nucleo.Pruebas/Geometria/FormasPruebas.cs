@@ -73,11 +73,9 @@ public class FormasPruebas
     public void Sin_ninguna_cada_esquina_es_la_suya() =>
         Assert.Equal(new Distribucion().Region(Esquina.AbajoDer, Area, Habitual, Modo.EnL), Region(Esquina.AbajoDer, Con()));
 
-    [Theory]
-    [InlineData(Modo.Molinete)]
-    [InlineData(Modo.Columnas)]
-    public void En_los_otros_modos_no_cambia(Modo modo) =>
-        Assert.Equal(new Distribucion().Region(Esquina.ArribaIzq, Area, Habitual, modo), Region(Esquina.ArribaIzq, Con(Esquina.ArribaIzq), modo));
+    [Fact]
+    public void En_molinete_no_se_reparten() =>
+        Assert.Equal(new Distribucion().Region(Esquina.ArribaIzq, Area, Habitual, Modo.Molinete), Region(Esquina.ArribaIzq, Con(Esquina.ArribaIzq), Modo.Molinete));
 
     [Fact]
     public void Con_tres_no_hay_linea_dentro_de_la_ventana_que_ocupa_la_fila()

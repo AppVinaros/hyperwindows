@@ -7,7 +7,7 @@ public class DibujoPruebas
     static readonly Rectangle D = new(0, 0, 100, 60);
 
     [Fact]
-    public void Modos_en_el_orden_del_panel() => Assert.Equal([Modo.EnL, Modo.Molinete, Modo.Columnas], DibujoDistribucion.Modos);
+    public void Modos_en_el_orden_del_panel() => Assert.Equal([Modo.EnL, Modo.Molinete, Modo.Columnas, Modo.Filas], DibujoDistribucion.Modos);
 
     [Theory]
     [InlineData(Modo.EnL, "En L")]
@@ -42,10 +42,12 @@ public class DibujoPruebas
     {
         var c = DibujoDistribucion.Centro(D, Modo.Columnas);
         var z = DibujoDistribucion.Zonas(D, c, Modo.Columnas);
-        Assert.Equal(new ZonaDibujo(Rectangle.FromLTRB(0, 0, 30, 30), Esquina.ArribaIzq), z[0]);
-        Assert.Equal(new ZonaDibujo(Rectangle.FromLTRB(0, 30, 30, 60), Esquina.AbajoIzq), z[1]);
-        Assert.Equal(new ZonaDibujo(Rectangle.FromLTRB(70, 0, 100, 30), Esquina.ArribaDer), z[2]);
-        Assert.Equal(new ZonaDibujo(Rectangle.FromLTRB(70, 30, 100, 60), Esquina.AbajoDer), z[3]);
+        Assert.Equal(
+            [
+                new ZonaDibujo(Rectangle.FromLTRB(0, 0, 30, 30), Esquina.ArribaIzq), new ZonaDibujo(Rectangle.FromLTRB(70, 0, 100, 30), Esquina.ArribaDer),
+                new ZonaDibujo(Rectangle.FromLTRB(70, 30, 100, 60), Esquina.AbajoDer), new ZonaDibujo(Rectangle.FromLTRB(0, 30, 30, 60), Esquina.AbajoIzq),
+            ],
+            z);
     }
 
     [Fact]

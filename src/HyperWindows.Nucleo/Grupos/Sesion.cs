@@ -44,7 +44,7 @@ public sealed class Sesion
     /// <summary>Las ventanas de alrededor.</summary>
     public IList<Miembro> Miembros { get; } = new List<Miembro>();
 
-    /// <summary>Plancha de fondo. Solo existe en L.</summary>
+    /// <summary>Plancha de fondo: separaciones y contornos.</summary>
     public IFondo? Fondo { get; set; }
 
     /// <summary>Líneas entre vecinas que el usuario ha llevado a otro sitio con el tirador.</summary>

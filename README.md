@@ -1,5 +1,7 @@
 # HyperWindows
 
+[![Descargas](https://img.shields.io/github/downloads/AppVinaros/hyperwindows/total?label=descargas)](https://github.com/AppVinaros/hyperwindows/releases) [![Última versión](https://img.shields.io/github/v/release/AppVinaros/hyperwindows?label=versi%C3%B3n)](https://github.com/AppVinaros/hyperwindows/releases/latest)
+
 Pon una ventana en el centro y las de detrás se adaptan a su forma, para que no pierdas ninguna de vista. Para Windows 11 de 64 bits.
 
 ![Una ventana entra en el centro y las cuatro de las esquinas toman forma de L a su alrededor](docs/adaptar.gif)
@@ -12,13 +14,16 @@ Coloca una ventana en cada esquina y otra en el centro: se adaptan solas. A part
 
 ### Menos de cuatro ventanas
 
-En L, si cierras alguna o el grupo tiene menos de cuatro, las que quedan se reparten el sitio libre en vez de dejar esquinas vacías:
+Cada número de ventanas alrededor de la central tiene sus propias formas. Al pasar el ratón por el botón de maximizar de la central, el panel enseña solo las que encajan con su grupo. La que elijas se recuerda para la próxima vez que haya ese número, y si cierras una ventana el grupo cambia solo a la forma de los que quedan.
 
-- Con tres, la que está junto al hueco ocupa toda su fila, arriba o abajo.
-- Con dos, cada una se queda con una mitad: izquierda y derecha, o arriba y abajo si las dos estaban en el mismo lado.
-- Con una, ocupa toda la pantalla detrás de la central.
+| Alrededor | Formas |
+| --- | --- |
+| 1 | Detrás, a pantalla entera; o al lado, con la central pegada al otro lado |
+| 2 | Lado a lado o arriba y abajo, en L; tres columnas; tres filas |
+| 3 | Una fila entera o una columna entera, en L; columnas; abanico (izquierda, arriba y derecha) |
+| 4 | En L, molinete, columnas y filas |
 
-Las líneas que quedarían dentro de una sola ventana desaparecen. Al volver a ser cuatro, cada una vuelve a su esquina.
+Las líneas que quedarían dentro de una sola ventana desaparecen.
 
 ### Arrastrar para cambiar de hueco
 
@@ -48,15 +53,22 @@ Acerca el ratón a la línea que separa dos ventanas del grupo y aparece una bar
 
 Doble clic en una línea entre ventanas para devolverla a su sitio. Lo que muevas se mantiene aunque muevas la central.
 
+### Colores de las líneas
+
+En Ajustes, «Distribución», «Aspecto del grupo» (en las tres distribuciones):
+
+- El contorno de cada ventana puede ir en cualquier color («Otro color…» o la muestra de al lado) y dibujarse con línea continua, a rayas, a puntos o en degradado.
+- La separación entre ventanas y la barra que sale al acercar el ratón a una línea también admiten cualquier color. «De serie» devuelve el de siempre.
+
 ### En la barra de tareas
 
 Cada grupo tiene su propio botón en la barra de tareas, con el dibujo de su distribución. Al pasar el ratón por encima se ve el grupo entero tal como está, con la central y la forma en L; al pulsarlo, todas sus ventanas vienen al frente. Al activar cualquier ventana del grupo, las demás suben con ella, así que ninguna otra aplicación asoma entre las líneas.
 
 En Ajustes, «Distribución», hay además una opción experimental: «Formar también un grupo de Windows». Mete las ventanas de alrededor en un grupo de los de Windows 11, el que sale al pasar el ratón por el icono de cualquiera de ellas. La central solo entra en columnas: Windows no admite en sus grupos una ventana que flota encima de otras. Usa una función interna de Windows sin documentar, así que puede dejar de funcionar con una actualización de Windows.
 
-### Tres distribuciones
+### Distribuciones con cuatro ventanas
 
-En L, molinete y columnas. Se cambian en los ajustes o con Ctrl+Alt+D.
+En L, molinete, columnas y filas. Se cambian en los ajustes, en el botón de maximizar o con Ctrl+Alt+D.
 
 ![Las mismas cinco ventanas en L, en molinete y en columnas](docs/distribuciones.gif)
 

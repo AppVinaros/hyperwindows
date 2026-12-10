@@ -73,7 +73,7 @@ public sealed class Acciones(
             return;
         }
 
-        s.Modo = modo;
+        Preferir(s, h, modo);
         if (e is { } esquina)
         {
             if (AEsquina(s, h, esquina, p.Area))
@@ -89,6 +89,13 @@ public sealed class Acciones(
         {
             colocador.Colocar(s);
         }
+    }
+
+    /// <summary>Lo que se elige en el panel vale para los grupos con ese número de ventanas, contando con la que se coloca.</summary>
+    void Preferir(Sesion s, nint h, Modo modo)
+    {
+        estado.Preferir(s.Miembros.Count + (s.Contiene(h) ? 0 : 1), modo);
+        s.Modo = estado.ModoPara(s.Miembros.Count);
     }
 
     void Preparar(nint h)
@@ -124,6 +131,7 @@ public sealed class Acciones(
             }
             else
             {
+                estado.Preferir(v.Count, modo);
                 colocador.Crear(h, p, habitual, v, modo);
             }
 
@@ -135,12 +143,13 @@ public sealed class Acciones(
         var centro = vecindario.CentroEn(p, h);
         if (centro == 0)
         {
-            ventanas.Mover(h, modo == Modo.EnL ? sitio : Cuadrante(esquina, p.Area));
+            ventanas.Mover(h, Distribuciones.Encima(modo) ? sitio : Cuadrante(esquina, p.Area));
             return null;
         }
 
         var vecinas = vecindario.Vecinas(centro, p);
         vecinas[h] = sitio;
+        estado.Preferir(vecinas.Count, modo);
         var s = colocador.Crear(centro, p, ventanas.Marco(centro), vecinas, modo);
         return s.Miembro(h)?.Esquina == esquina ? null : s;
     }
@@ -239,6 +248,7 @@ public sealed class Acciones(
         else
         {
             ventanas.Desmaximizar(h);
+            estado.Preferir(s.Miembros.Count, modo);
             s.Modo = modo;
             colocador.Colocar(s);
         }
@@ -252,7 +262,11 @@ public sealed class Acciones(
         if (estado.DeMonitor(p.Nombre) is { } s)
         {
             ventanas.Desmaximizar(h); // ya hay una central: se cambian el sitio
-            s.Modo = modo ?? s.Modo;
+            if (modo is { } m)
+            {
+                Preferir(s, h, m);
+            }
+
             CambiarCentro(s, h, p.Area);
             return;
         }
@@ -271,7 +285,12 @@ public sealed class Acciones(
             r = CentroHabitual(p.Area);
         }
 
-        colocador.Crear(h, p, r, vecinas, modo ?? estado.Modo);
+        if (modo is { } elegido)
+        {
+            estado.Preferir(vecinas.Count, elegido);
+        }
+
+        colocador.Crear(h, p, r, vecinas, estado.ModoPara(vecinas.Count));
     }
 
     /// <inheritdoc/>
@@ -299,7 +318,7 @@ public sealed class Acciones(
     {
         if (estado.ConCentro(h) is { } s && capas.Area(s) is { } area)
         {
-            Cambiar(s, s.Divisiones.Con(d, posicion, area, Rectangulos.Centro(area, s.Libre, s.Modo)));
+            Cambiar(s, s.Divisiones.Con(d, posicion, area, Rectangulos.Centro(area, s.Libre, s.Modo, s.Ocupadas)));
         }
     }
 

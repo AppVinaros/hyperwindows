@@ -7,6 +7,13 @@ namespace HyperWindows.Nucleo.Grupos;
 public sealed class ConsultaGrupos(EstadoGrupos estado, IVentanas ventanas, IPantallas pantallas, Distribucion distribucion) : IConsultaGrupos
 {
     /// <inheritdoc/>
+    public event EventHandler<Preferencia>? Preferido
+    {
+        add => estado.Preferido += value;
+        remove => estado.Preferido -= value;
+    }
+
+    /// <inheritdoc/>
     public int Colocadas => estado.Sesiones.Sum(s => 1 + s.Miembros.Count);
 
     /// <inheritdoc/>
@@ -20,7 +27,7 @@ public sealed class ConsultaGrupos(EstadoGrupos estado, IVentanas ventanas, IPan
 
         // Con el grupo incompleto la guía no se ofrece sola: así se puede acoplar con Windows.
         bool guiada = !s.Incompleta && s.Contiene(h);
-        return new Estructura(s.Modo, Rectangulos.Centro(p.Area, s.Libre, s.Modo), guiada, s.Centro == h, s.Divisiones);
+        return new Estructura(s.Modo, Rectangulos.Centro(p.Area, s.Libre, s.Modo, s.Ocupadas), guiada, s.Centro == h, s.Divisiones);
     }
 
     /// <inheritdoc/>
@@ -30,12 +37,12 @@ public sealed class ConsultaGrupos(EstadoGrupos estado, IVentanas ventanas, IPan
         {
             if (s.Centro == h)
             {
-                return new Sitio(s.Modo, null);
+                return new Sitio(s.Modo, null, s.Miembros.Count, s.Ocupadas);
             }
 
             if (s.Miembro(h) is { } m)
             {
-                return new Sitio(s.Modo, m.Esquina);
+                return new Sitio(s.Modo, m.Esquina, s.Miembros.Count, s.Ocupadas);
             }
         }
 
@@ -44,7 +51,7 @@ public sealed class ConsultaGrupos(EstadoGrupos estado, IVentanas ventanas, IPan
 
     /// <inheritdoc/>
     public IReadOnlyList<GrupoVisible> Grupos() =>
-        [.. estado.Sesiones.Select(s => new GrupoVisible(s.Centro, s.Modo, s.Miembros.Select(m => m.Ventana).Append(s.Fondo?.Ventana ?? 0).ToHashSet(), BarrasDe(s)))];
+        [.. estado.Sesiones.Select(s => new GrupoVisible(s.Centro, s.Modo, s.Miembros.Select(m => m.Ventana).Append(s.Fondo?.Ventana ?? 0).ToHashSet(), BarrasDe(s), s.Ocupadas))];
 
     /// <summary>Las barras del grupo donde está ahora la central (que puede estar estirándose). Sin monitor, ninguna.</summary>
     IReadOnlyList<Barra> BarrasDe(Sesion s) =>

@@ -12,6 +12,18 @@ public enum Modo
 
     /// <summary>Cada ventana ocupa su esquina entera y la central les quita el trozo que tapa.</summary>
     EnL,
+
+    /// <summary>En L, pero las esquinas vacías se reparten al revés: con dos, arriba y abajo; con tres, una columna entera.</summary>
+    EnLGirada,
+
+    /// <summary>La central ocupa todo el ancho y las demás van en dos filas, arriba y abajo.</summary>
+    Filas,
+
+    /// <summary>Con tres: una a la izquierda, una arriba y una a la derecha; la central llega hasta abajo.</summary>
+    Abanico,
+
+    /// <summary>Con una: la central de arriba abajo pegada a un lado y la otra en el resto.</summary>
+    AlLado,
 }
 
 /// <summary>Esquina de la pantalla que ocupa una ventana del grupo.</summary>

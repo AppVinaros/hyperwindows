@@ -3,11 +3,59 @@ using HyperWindows.Nucleo.Plataforma;
 
 namespace HyperWindows.Nucleo.Grupos;
 
+/// <summary>Distribución elegida para los grupos con <paramref name="Vecinas"/> ventanas alrededor (4: cuatro o más).</summary>
+/// <param name="Vecinas">De 1 a 4.</param>
+/// <param name="Modo">Distribución.</param>
+public readonly record struct Preferencia(int Vecinas, Modo Modo);
+
 /// <summary>Lo que comparten las piezas del motor: los grupos y las ventanas que el usuario tiene entre manos.</summary>
 public sealed class EstadoGrupos
 {
-    /// <summary>Distribución para los grupos nuevos.</summary>
+    readonly Dictionary<int, Modo> preferidas = [];
+
+    /// <summary>El usuario ha elegido otra distribución para un número de ventanas (desde el panel o el atajo), para guardarla.</summary>
+    public event EventHandler<Preferencia>? Preferido;
+
+    /// <summary>Distribución de los grupos con cuatro ventanas alrededor o más.</summary>
     public Modo Modo { get; set; } = Modo.EnL;
+
+    /// <summary>La distribución para un grupo con <paramref name="vecinas"/> ventanas alrededor: la que eligió el usuario para ese número, o en L.</summary>
+    public Modo ModoPara(int vecinas)
+    {
+        if (vecinas >= Sesion.EsquinasLlenas)
+        {
+            return Distribuciones.Valida(Modo, vecinas) ? Modo : Modo.EnL;
+        }
+
+        return preferidas.TryGetValue(Math.Max(vecinas, 1), out var m) ? m : Modo.EnL;
+    }
+
+    /// <summary>Recuerda la distribución elegida para ese número de ventanas. Una que no vale con ese número no se apunta.</summary>
+    /// <returns>Si se ha apuntado.</returns>
+    public bool Preferir(int vecinas, Modo m)
+    {
+        if (!Distribuciones.Valida(m, vecinas))
+        {
+            return false;
+        }
+
+        bool cambia = ModoPara(vecinas) != m;
+        if (vecinas >= Sesion.EsquinasLlenas)
+        {
+            Modo = m;
+        }
+        else
+        {
+            preferidas[Math.Max(vecinas, 1)] = m;
+        }
+
+        if (cambia)
+        {
+            Preferido?.Invoke(this, new Preferencia(Math.Clamp(vecinas, 1, Sesion.EsquinasLlenas), m));
+        }
+
+        return true;
+    }
 
     /// <summary>Un grupo por monitor, como mucho.</summary>
     public IList<Sesion> Sesiones { get; } = new List<Sesion>();

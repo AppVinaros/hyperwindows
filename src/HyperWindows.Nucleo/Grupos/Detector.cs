@@ -81,5 +81,5 @@ public sealed class Detector(IVentanas ventanas, Distribucion distribucion, Esta
 
     /// <summary>En el centro vale si deja sitio; fuera, solo en L, si la ha llevado el usuario y caben las demás.</summary>
     bool Vale(Rectangle r, Rectangle area, bool movida) =>
-        EnZonaCentral(r, area) ? Distribucion.DejaSitio(r, area) : movida && estado.Modo == Modo.EnL && distribucion.CabeEnL(area, r);
+        EnZonaCentral(r, area) ? Distribucion.DejaSitio(r, area) : movida && Distribuciones.Encima(estado.Modo) && distribucion.CabeEnL(area, r);
 }

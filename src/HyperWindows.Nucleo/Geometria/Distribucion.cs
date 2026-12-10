@@ -55,8 +55,11 @@ public sealed class Distribucion
     public Rectangle Region(Esquina e, Rectangle area, Rectangle centro, Modo modo, Divisiones div = default) => modo switch
     {
         // Cada una ocupa su esquina entera; se juntan bajo la central, que las corta por encima.
-        Modo.EnL => Cuarto(e, area, PuntoCruce(area, centro, div)),
+        Modo.EnL or Modo.EnLGirada => Cuarto(e, area, PuntoCruce(area, centro, div)),
         Modo.Columnas => RegionColumnas(e, area, centro, div),
+        Modo.Filas => RegionFilas(e, area, centro),
+        Modo.Abanico => RegionAbanico(e, area, centro),
+        Modo.AlLado => RegionAlLado(e, area, centro),
         _ => RegionMolinete(e, area, centro),
     };
 
@@ -71,8 +74,7 @@ public sealed class Distribucion
     /// <param name="div">Líneas entre vecinas que el usuario ha movido.</param>
     /// <param name="ocupadas">Esquinas con alguna ventana.</param>
     public Rectangle Region(Esquina e, Rectangle area, Rectangle centro, Modo modo, Divisiones div, IReadOnlySet<Esquina> ocupadas) =>
-        modo != Modo.EnL ? Region(e, area, centro, modo, div)
-            : Formas.DeLa(e, ocupadas).Select(x => Region(x, area, centro, modo, div)).Aggregate(Rectangle.Union);
+        Formas.DeLa(e, ocupadas, modo).Select(x => Region(x, area, centro, modo, div)).Where(TieneSuperficie).DefaultIfEmpty(Rectangle.Empty).Aggregate(Rectangle.Union);
 
     /// <summary>En L, dónde se juntan las cuatro: el cruce calculado o, si el usuario ha movido sus líneas, donde las dejó (sin dejar a nadie por debajo del mínimo).</summary>
     public Point PuntoCruce(Rectangle area, Rectangle centro, Divisiones div)
@@ -99,6 +101,37 @@ public sealed class Distribucion
         int medio = Particion(area, EsDerecha(e) ? div.MedioDer : div.MedioIzq);
         int x1 = EsDerecha(e) ? der : area.Left, x2 = EsDerecha(e) ? area.Right : izq;
         return EsAbajo(e) ? Rectangle.FromLTRB(x1, medio, x2, area.Bottom) : Rectangle.FromLTRB(x1, area.Top, x2, medio);
+    }
+
+    /// <summary>Filas: la central de lado a lado; dos arriba y dos abajo, partidas por la mitad.</summary>
+    Rectangle RegionFilas(Esquina e, Rectangle area, Rectangle centro)
+    {
+        var h = Hueco(centro);
+        int arr = Math.Max(h.Top, area.Top + AltoMin), aba = Math.Min(h.Bottom, area.Bottom - AltoMin);
+        int medio = area.Left + (area.Width / 2), m = separacion / 2;
+        int x1 = EsDerecha(e) ? medio + m : area.Left, x2 = EsDerecha(e) ? area.Right : medio - m;
+        return EsAbajo(e) ? Rectangle.FromLTRB(x1, aba, x2, area.Bottom) : Rectangle.FromLTRB(x1, area.Top, x2, arr);
+    }
+
+    /// <summary>Abanico: a la izquierda y a la derecha, de arriba abajo; la tercera, encima de la central. Abajo no hay sitio: llega la central.</summary>
+    Rectangle RegionAbanico(Esquina e, Rectangle area, Rectangle centro)
+    {
+        var h = Hueco(centro);
+        int izq = Math.Max(h.Left, area.Left + AnchoMin), der = Math.Min(h.Right, area.Right - AnchoMin);
+        return e switch
+        {
+            Esquina.ArribaIzq => Rectangle.FromLTRB(area.Left, area.Top, izq, area.Bottom),
+            Esquina.ArribaDer => Rectangle.FromLTRB(izq, area.Top, der, Math.Max(h.Top, area.Top + AltoMin)),
+            Esquina.AbajoDer => Rectangle.FromLTRB(der, area.Top, area.Right, area.Bottom),
+            _ => Rectangle.Empty,
+        };
+    }
+
+    /// <summary>Al lado: la ventana se queda con lo que deja la central a su lado, de arriba abajo.</summary>
+    Rectangle RegionAlLado(Esquina e, Rectangle area, Rectangle centro)
+    {
+        var h = Hueco(centro);
+        return EsDerecha(e) ? Rectangle.FromLTRB(h.Right, area.Top, area.Right, area.Bottom) : Rectangle.FromLTRB(area.Left, area.Top, h.Left, area.Bottom);
     }
 
     static Rectangle RegionMolinete(Esquina e, Rectangle area, Rectangle centro)

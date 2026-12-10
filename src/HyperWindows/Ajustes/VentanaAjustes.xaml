@@ -164,7 +164,7 @@
       <ScrollViewer Style="{StaticResource Seccion}">
         <StackPanel MaxWidth="640">
           <TextBlock Text="Distribución" Style="{StaticResource Titulo}"/>
-          <UniformGrid Columns="3" Margin="-4,0,-4,0">
+          <UniformGrid Columns="4" Margin="-4,0,-4,0">
             <RadioButton x:Name="enL" Style="{StaticResource Opcion}" GroupName="modo" Margin="4,0" AutomationProperties.Name="En L: la central corta las esquinas">
               <StackPanel>
                 <l:Maqueta x:Name="m1" Modo="EnL" Height="92" Pieza="{DynamicResource ControlStrongFillColorDefaultBrush}"/>
@@ -186,7 +186,15 @@
                 <TextBlock Text="La central ocupa todo el alto" Style="{StaticResource Nota}"/>
               </StackPanel>
             </RadioButton>
+            <RadioButton x:Name="filas" Style="{StaticResource Opcion}" GroupName="modo" Margin="4,0" AutomationProperties.Name="Filas: la central ocupa todo el ancho">
+              <StackPanel>
+                <l:Maqueta x:Name="m4" Modo="Filas" Height="92" Pieza="{DynamicResource ControlStrongFillColorDefaultBrush}"/>
+                <TextBlock Text="Filas" FontWeight="SemiBold" Margin="0,12,0,2"/>
+                <TextBlock Text="La central ocupa todo el ancho" Style="{StaticResource Nota}"/>
+              </StackPanel>
+            </RadioButton>
           </UniformGrid>
+          <TextBlock Style="{StaticResource Nota}" Margin="0,12,0,0" TextWrapping="Wrap" Text="Esto es con cuatro ventanas alrededor. Con menos, cada número tiene sus propias formas: elígelas en el botón de maximizar de la central y se recuerdan."/>
 
           <TextBlock Text="Comportamiento" Style="{StaticResource Grupo}"/>
           <CheckBox x:Name="automatico" Style="{StaticResource Interruptor}" Content="Adaptar las ventanas solas" Tag="Cuando hay una en cada esquina y pones otra en el centro."/>
@@ -195,7 +203,7 @@
           <CheckBox x:Name="botonGrupo" Style="{StaticResource Interruptor}" Content="Botón del grupo en la barra de tareas" Tag="Al pasar el ratón se ve el grupo entero, con la central. Al pulsarlo, todas sus ventanas vienen al frente."/>
           <CheckBox x:Name="gruposWindows" Style="{StaticResource Interruptor}" Content="Formar también un grupo de Windows (experimental)" Tag="Las ventanas de alrededor aparecen juntas al pasar el ratón por la barra de tareas. Usa una función interna de Windows que puede fallar o dejar de funcionar con una actualización."/>
 
-          <TextBlock Text="Aspecto de la distribución en L" Style="{StaticResource Grupo}"/>
+          <TextBlock Text="Aspecto del grupo" Style="{StaticResource Grupo}"/>
           <Border Style="{StaticResource Tarjeta}">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="200"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
@@ -206,14 +214,56 @@
           </Border>
           <Border Style="{StaticResource Tarjeta}">
             <Grid>
-              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="200"/></Grid.ColumnDefinitions>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="200"/></Grid.ColumnDefinitions>
               <TextBlock Text="Contorno de las ventanas" VerticalAlignment="Center"/>
-              <ComboBox x:Name="contorno" Grid.Column="1" AutomationProperties.Name="Contorno de las ventanas">
+              <Button x:Name="colorContorno" Grid.Column="1" Margin="0,0,8,0" Padding="4" Click="AlElegirColor" ToolTip="Cambiar el color" AutomationProperties.Name="Cambiar el color del contorno">
+                <Border Width="40" Height="18" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"/>
+              </Button>
+              <ComboBox x:Name="contorno" Grid.Column="2" AutomationProperties.Name="Contorno de las ventanas">
                 <ComboBoxItem Content="Sin contorno"/>
                 <ComboBoxItem Content="Gris"/>
                 <ComboBoxItem Content="Color de Windows"/>
                 <ComboBoxItem Content="Naranja"/>
+                <ComboBoxItem Content="Otro color…"/>
               </ComboBox>
+            </Grid>
+          </Border>
+          <Border Style="{StaticResource Tarjeta}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="200"/></Grid.ColumnDefinitions>
+              <TextBlock Text="Dibujo del contorno" VerticalAlignment="Center"/>
+              <ComboBox x:Name="trazo" Grid.Column="1" AutomationProperties.Name="Dibujo del contorno">
+                <ComboBoxItem Content="Línea continua"/>
+                <ComboBoxItem Content="A rayas"/>
+                <ComboBoxItem Content="A puntos"/>
+                <ComboBoxItem Content="Degradado"/>
+              </ComboBox>
+            </Grid>
+          </Border>
+          <Border Style="{StaticResource Tarjeta}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,24,0">
+                <TextBlock Text="Color de la separación"/>
+                <TextBlock Style="{StaticResource Nota}" Margin="0,2,0,0" Text="El hueco entre las ventanas del grupo."/>
+              </StackPanel>
+              <Button x:Name="colorSeparacion" Grid.Column="1" Margin="0,0,8,0" Padding="4" VerticalAlignment="Center" Click="AlElegirColor" ToolTip="Cambiar el color" AutomationProperties.Name="Cambiar el color de la separación">
+                <Border Width="40" Height="18" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"/>
+              </Button>
+              <Button x:Name="serieSeparacion" Grid.Column="2" Content="De serie" VerticalAlignment="Center" Click="AlColorDeSerie"/>
+            </Grid>
+          </Border>
+          <Border Style="{StaticResource Tarjeta}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,24,0">
+                <TextBlock Text="Color de la barra para arrastrar"/>
+                <TextBlock Style="{StaticResource Nota}" Margin="0,2,0,0" Text="Sale al acercar el ratón a una línea entre ventanas. Al arrastrarla se ve con el color de Windows."/>
+              </StackPanel>
+              <Button x:Name="colorBarra" Grid.Column="1" Margin="0,0,8,0" Padding="4" VerticalAlignment="Center" Click="AlElegirColor" ToolTip="Cambiar el color" AutomationProperties.Name="Cambiar el color de la barra">
+                <Border Width="40" Height="18" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"/>
+              </Button>
+              <Button x:Name="serieBarra" Grid.Column="2" Content="De serie" VerticalAlignment="Center" Click="AlColorDeSerie"/>
             </Grid>
           </Border>
         </StackPanel>

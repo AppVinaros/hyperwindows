@@ -61,6 +61,7 @@ internal sealed class AplicadorAjustes(IControlMotor motor, PanelAcople panel, D
         ArgumentNullException.ThrowIfNull(a);
         Aspecto(a);
         motor.CambiarModo(a.Modo);
+        Preferencias(a);
         (motor.Activo, motor.AdaptarTexto, motor.AjustarOtras, motor.Huecos, motor.Automatico) = (a.Activo, a.Texto, a.Otras, a.Huecos, a.Automatico);
         panel.Activo = a.Activo && a.Panel;
     }
@@ -73,7 +74,7 @@ internal sealed class AplicadorAjustes(IControlMotor motor, PanelAcople panel, D
         Aspecto(n);
         Motor(v, n);
         panel.Activo = n.Activo && n.Panel;
-        if (v.Separacion != n.Separacion || v.Contorno != n.Contorno)
+        if (!v.MismoAspecto(n))
         {
             motor.Refrescar();
         }
@@ -84,12 +85,22 @@ internal sealed class AplicadorAjustes(IControlMotor motor, PanelAcople panel, D
         }
     }
 
+    void Preferencias(Ajustes a)
+    {
+        for (int n = 1; n < Sesion.EsquinasLlenas; n++)
+        {
+            motor.Preferir(n, a.ModoCon(n));
+        }
+    }
+
     void Motor(Ajustes v, Ajustes n)
     {
         if (v.Modo != n.Modo)
         {
             motor.CambiarModo(n.Modo);
         }
+
+        Preferencias(n);
 
         if (v.Texto != n.Texto)
         {
@@ -108,7 +119,7 @@ internal sealed class AplicadorAjustes(IControlMotor motor, PanelAcople panel, D
     void Aspecto(Ajustes a)
     {
         distribucion.Separacion = a.Separacion;
-        apariencia.Poner(a.Contorno);
+        apariencia.Poner(a);
         filtro.Excluidas = [.. a.Excluidas];
     }
 }
@@ -151,6 +162,7 @@ internal sealed class Programa : ApplicationContext, IAplicacion
         aplicador.Empezar(inicial);
         bandeja.Preparar(new AccionesBandeja(Mostrar, Cambiar, acciones.Alternar, AbrirTerminal, ExitThread));
         atajos.Pulsado += (_, id) => AlPulsar(id);
+        consulta.Preferido += (_, p) => Cambiar(Ajustes.ConModo(p.Vecinas, p.Modo)); // lo elegido en el panel se guarda para ese número de ventanas
         atajos.Recado += (_, r) => AlRecibir(r);
         PonerAtajos();
         if (ocupados.Count > 0)

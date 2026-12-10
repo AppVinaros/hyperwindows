@@ -78,10 +78,11 @@ public static class Barras
     /// <param name="ocupadas">Esquinas con ventana. En L, una línea que cae dentro de una sola ventana no se ofrece. Null: las cuatro.</param>
     public static IReadOnlyList<Barra> De(Distribucion d, Rectangle area, Rectangle centro, Modo modo, Divisiones div, IReadOnlySet<Esquina>? ocupadas = null)
     {
-        var l = new List<Barra>(Bordes(area, centro, modo));
-        if (modo == Modo.EnL)
+        var todas = ocupadas ?? new HashSet<Esquina>();
+        var l = new List<Barra>(Bordes(area, centro, modo, todas));
+        if (Distribuciones.Encima(modo))
         {
-            l.AddRange(Cruce(d, area, centro, div, ocupadas ?? new HashSet<Esquina>()));
+            l.AddRange(Cruce(d, area, centro, div, todas, modo));
         }
         else if (modo == Modo.Columnas)
         {
@@ -122,8 +123,17 @@ public static class Barras
     static Barra Horizontal(int y, int izq, int der, Borde? b, Divisor? d) => new(Rectangle.FromLTRB(izq, y, der, y), b, d);
 
     /// <summary>Los bordes de la central. En molinete y columnas siguen hasta el borde de la pantalla: son también la línea entre dos vecinas.</summary>
-    static IEnumerable<Barra> Bordes(Rectangle a, Rectangle c, Modo modo) => modo switch
+    static IEnumerable<Barra> Bordes(Rectangle a, Rectangle c, Modo modo, IReadOnlySet<Esquina> ocupadas) => modo switch
     {
+        Modo.Filas => [Horizontal(c.Top, a.Left, a.Right, Borde.Arriba, null), Horizontal(c.Bottom, a.Left, a.Right, Borde.Abajo, null)],
+        Modo.Abanico =>
+        [
+            Vertical(c.Left, a.Top, a.Bottom, Borde.Izq, null), Vertical(c.Right, a.Top, a.Bottom, Borde.Der, null),
+            Horizontal(c.Top, c.Left, c.Right, Borde.Arriba, null),
+        ],
+        Modo.AlLado => ocupadas.Any(e => !Rectangulos.EsDerecha(e))
+            ? [Vertical(c.Left, a.Top, a.Bottom, Borde.Izq, null)]
+            : [Vertical(c.Right, a.Top, a.Bottom, Borde.Der, null)],
         Modo.Molinete =>
         [
             Vertical(c.Left, c.Top, a.Bottom, Borde.Izq, null), Vertical(c.Right, a.Top, c.Bottom, Borde.Der, null),
@@ -139,12 +149,13 @@ public static class Barras
 
     /// <summary>En L: la cruz donde se juntan las cuatro, a los dos lados de la central (o entera, si no pasa por debajo de ella).</summary>
     /// <remarks>Con el grupo a medias, solo los tramos que separan dos ventanas distintas.</remarks>
-    static IEnumerable<Barra> Cruce(Distribucion d, Rectangle a, Rectangle c, Divisiones div, IReadOnlySet<Esquina> ocupadas)
+    static IEnumerable<Barra> Cruce(Distribucion d, Rectangle a, Rectangle c, Divisiones div, IReadOnlySet<Esquina> ocupadas, Modo modo)
     {
         var p = d.PuntoCruce(a, c, div);
         var h = d.Hueco(c);
-        bool arriba = Formas.Separa(Esquina.ArribaIzq, Esquina.ArribaDer, ocupadas), abajo = Formas.Separa(Esquina.AbajoIzq, Esquina.AbajoDer, ocupadas);
-        bool izq = Formas.Separa(Esquina.ArribaIzq, Esquina.AbajoIzq, ocupadas), der = Formas.Separa(Esquina.ArribaDer, Esquina.AbajoDer, ocupadas);
+        bool Separa(Esquina x, Esquina y) => Formas.Separa(x, y, ocupadas, modo);
+        bool arriba = Separa(Esquina.ArribaIzq, Esquina.ArribaDer), abajo = Separa(Esquina.AbajoIzq, Esquina.AbajoDer);
+        bool izq = Separa(Esquina.ArribaIzq, Esquina.AbajoIzq), der = Separa(Esquina.ArribaDer, Esquina.AbajoDer);
         IEnumerable<Barra> verticales = p.X > h.Left && p.X < h.Right
             ? [.. Si(arriba, Vertical(p.X, a.Top, h.Top, null, Divisor.CruceX)), .. Si(abajo, Vertical(p.X, h.Bottom, a.Bottom, null, Divisor.CruceX))]
             : Si(arriba || abajo, Vertical(p.X, a.Top, a.Bottom, null, Divisor.CruceX));

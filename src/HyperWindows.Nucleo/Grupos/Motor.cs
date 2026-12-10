@@ -136,6 +136,20 @@ public sealed class Motor : IControlMotor, IDisposable
         }
     }
 
+    /// <inheritdoc/>
+    public void Preferir(int vecinas, Modo m)
+    {
+        if (p.Estado.ModoPara(vecinas) == m || !p.Estado.Preferir(vecinas, m))
+        {
+            return;
+        }
+
+        foreach (var s in p.Estado.Sesiones.Where(s => s.Miembros.Count == vecinas).ToList())
+        {
+            p.Colocador.Colocar(s);
+        }
+    }
+
     void AlCambio(object? origen, EventoVentana ev)
     {
         if (!p.Estado.Activo || ev.Ventana == 0)

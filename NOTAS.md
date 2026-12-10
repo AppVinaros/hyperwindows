@@ -4,10 +4,15 @@ Para Windows 11 de 64 bits.
 
 **Novedades**
 
-- Cada grupo tiene su botón en la barra de tareas: al pasar el ratón se ve el grupo entero, con la central y la forma en L, y al pulsarlo vienen al frente todas sus ventanas. Se puede quitar en Ajustes, «Distribución».
-- Al activar una ventana del grupo, las demás suben con ella: ya no asoman otras aplicaciones entre las líneas.
-- Experimental, apagado de serie: «Formar también un grupo de Windows» (Ajustes, «Distribución») mete las ventanas de alrededor en un grupo de los de Windows 11. La central solo entra en columnas, porque Windows no admite en sus grupos una ventana que flota encima de otras. Usa una función interna de Windows que puede dejar de funcionar con una actualización.
-- «Creado por App Vinaròs», en el menú de Ajustes, lleva a la web.
+- Formas según cuántas ventanas haya alrededor de la central. Con una: detrás o al lado. Con dos: lado a lado, arriba y abajo, tres columnas o tres filas. Con tres: una fila entera, una columna entera, columnas o abanico. Con cuatro, además de en L, molinete y columnas, ahora también filas.
+- Al pasar el ratón por el botón de maximizar de la central aparece, como en Windows, un panel con las formas que encajan con su grupo. La que elijas se recuerda para la próxima vez que haya ese número de ventanas, y si cierras una el grupo cambia solo.
+- Si se cierra una ventana del grupo, las demás se reparten su sitio en vez de dejar un hueco.
+- Colores de las líneas del grupo, en Ajustes, «Distribución»: el contorno, la separación entre ventanas y la barra para arrastrar, con el dibujo de la línea continuo, a rayas, de puntos o en degradado.
+
+**Desde la 1.4.0**
+
+- Cada grupo tiene su botón en la barra de tareas: al pasar el ratón se ve el grupo entero y al pulsarlo vienen al frente todas sus ventanas.
+- Al activar una ventana del grupo, las demás suben con ella.
 
 **Desde la 1.3.0**
 

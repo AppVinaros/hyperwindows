@@ -18,12 +18,17 @@ internal sealed class PanelAcople : FormaFlotante
     readonly IVentanas ventanas;
     readonly IPantallas pantallas;
     readonly Temporizador reloj = new() { Interval = 60 };
+    readonly Temporizador entrada = new() { Interval = 15 };
+    long entradaDesde;
+    int entradaY;
     nint ventana; // la del botón sobre el que está el ratón
     Rectangle boton;
     long desde, fuera;
     Point ultimo;
     bool bloqueado, zoomInicial, claro;
     (int Casilla, Esquina? Hueco)? encima;
+    Sitio? actual; // el sitio de la ventana al abrir el panel
+    IReadOnlyList<Modo> modos = Distribuciones.Completas; // las que encajan con las ventanas de su grupo
 
     public PanelAcople(IAccionesGrupos acciones, IConsultaGrupos grupos, IVentanas ventanas, IPantallas pantallas)
         : base("HyperWindows.Panel", Estilos.NoActiva | Estilos.Herramienta | Estilos.Encima)
@@ -32,6 +37,7 @@ internal sealed class PanelAcople : FormaFlotante
         DoubleBuffered = true;
         Cursor = Cursors.Hand;
         reloj.Tick += (_, _) => Vigilar();
+        entrada.Tick += (_, _) => Entrar();
     }
 
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -86,6 +92,7 @@ internal sealed class PanelAcople : FormaFlotante
         if (MouseButtons != MouseButtons.None || Win32.IsZoomed(ventana) != zoomInicial)
         {
             bloqueado = true;
+            entrada.Stop();
             Hide();
         }
 
@@ -120,6 +127,7 @@ internal sealed class PanelAcople : FormaFlotante
 
     void Cerrar()
     {
+        entrada.Stop();
         if (Visible)
         {
             Hide();
@@ -133,14 +141,47 @@ internal sealed class PanelAcople : FormaFlotante
         claro = TemaClaro();
         _ = Handle;
         Location = boton.Location; // primero al monitor correcto, para leer su escala
-        int w = E(128), alto = E(362);
+        actual = grupos.SitioDe(ventana);
+        modos = Distribuciones.Para(actual?.Vecinas ?? Sesion.EsquinasLlenas);
+        int w = E(128), alto = E(Margen) + (modos.Count * E(AltoCasilla + Margen));
         var area = PantallasWinForms.En(boton.Location).Area;
         var (x, y) = menu is { } r ? AlLadoDelMenu(r, w, area) : (Math.Clamp(boton.X + 16 - (w / 2), area.Left, area.Right - w), boton.Bottom);
         y = Math.Max(area.Top, Math.Min(y, area.Bottom - alto));
         Bounds = new Rectangle(x, y, w, alto);
         encima = null;
-        Show();
+        Aparecer(y);
         Invalidate();
+    }
+
+    /// <summary>Como el menú de diseños de Windows: aparece fundiéndose y subiendo un poco. Sin animaciones en Windows, de golpe.</summary>
+    void Aparecer(int y)
+    {
+        if (!System.Windows.SystemParameters.ClientAreaAnimation)
+        {
+            Opacity = 1;
+            Show();
+            return;
+        }
+
+        (entradaY, entradaDesde) = (y, Environment.TickCount64);
+        Opacity = 0;
+        Top = y + E(Subida);
+        Show();
+        entrada.Start();
+    }
+
+    const int DuracionEntrada = 160, Subida = 10;
+
+    void Entrar()
+    {
+        double t = Math.Min(1, (Environment.TickCount64 - entradaDesde) / (double)DuracionEntrada);
+        double s = 1 - Math.Pow(1 - t, 3); // frena al final
+        Opacity = s;
+        Top = entradaY + (int)Math.Round(E(Subida) * (1 - s));
+        if (t >= 1)
+        {
+            entrada.Stop();
+        }
     }
 
     (int X, int Y) AlLadoDelMenu(Rectangle menu, int ancho, Rectangle area)
@@ -157,9 +198,12 @@ internal sealed class PanelAcople : FormaFlotante
 
     int E(int v) => v * DeviceDpi / 96;
 
+    // Sin rótulos: la propia forma dice qué distribución es.
+    const int Margen = 8, AltoCasilla = 70;
+
     Rectangle Casilla(int i)
     {
-        int m = E(8), h = (Height - (4 * m)) / 3;
+        int m = E(Margen), h = (Height - ((modos.Count + 1) * m)) / modos.Count;
         return new Rectangle(m, m + (i * (h + m)), Width - (2 * m), h);
     }
 
@@ -167,17 +211,17 @@ internal sealed class PanelAcople : FormaFlotante
     {
         var c = Casilla(i);
         int m = E(7);
-        return new Rectangle(c.X + m, c.Y + m, c.Width - (2 * m), c.Height - (2 * m) - E(20));
+        return new Rectangle(c.X + m, c.Y + m, c.Width - (2 * m), c.Height - (2 * m));
     }
 
     /// <summary>Trozo del dibujo bajo el ratón: distribución y hueco (null = centro).</summary>
     (int Casilla, Esquina? Hueco)? Trozo(Point p)
     {
-        for (int i = 0; i < DibujoDistribucion.Modos.Count; i++)
+        for (int i = 0; i < modos.Count; i++)
         {
             if (Casilla(i).Contains(p))
             {
-                return (i, DibujoDistribucion.HuecoEn(p, Dibujo(i), DibujoDistribucion.Modos[i]));
+                return (i, DibujoDistribucion.HuecoEn(p, Dibujo(i), modos[i], actual?.Ocupadas));
             }
         }
 
@@ -208,7 +252,7 @@ internal sealed class PanelAcople : FormaFlotante
         }
 
         var h = ventana;
-        var modo = DibujoDistribucion.Modos[n.Casilla];
+        var modo = modos[n.Casilla];
         Cerrar();
         if (n.Hueco == null)
         {
@@ -226,49 +270,33 @@ internal sealed class PanelAcople : FormaFlotante
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var colores = new Colores(claro);
         g.Clear(colores.Fondo);
-        using var letra = new Font("Segoe UI", E(12), GraphicsUnit.Pixel);
-        var actual = grupos.SitioDe(ventana);
-        for (int i = 0; i < DibujoDistribucion.Modos.Count; i++)
+        for (int i = 0; i < modos.Count; i++)
         {
-            PintarCasilla(g, i, colores, letra, actual);
+            PintarCasilla(g, i, colores);
         }
     }
 
-    void PintarCasilla(Graphics g, int i, Colores colores, Font letra, Sitio? actual)
+    void PintarCasilla(Graphics g, int i, Colores colores)
     {
-        var modo = DibujoDistribucion.Modos[i];
+        var modo = modos[i];
         var d = Dibujo(i);
-        var centro = DibujoDistribucion.Centro(d, modo);
+        var grupo = actual?.Ocupadas;
+        var centro = DibujoDistribucion.Centro(d, modo, grupo);
         bool aqui = encima?.Casilla == i, puesta = actual?.Modo == modo;
 
         // Como en el menú de Windows: azul el hueco que señalas; a medias, el que ya ocupa.
         Color De(Esquina? h) => aqui && encima!.Value.Hueco == h ? Colores.Acento : puesta && actual!.Value.Esquina == h ? colores.Tenue : colores.Pieza;
-        foreach (var z in DibujoDistribucion.Zonas(d, centro, modo))
+        foreach (var z in DibujoDistribucion.Zonas(d, centro, modo, grupo))
         {
             Pintar(g, Rectangle.Inflate(z.Zona, -E(1), -E(1)), De(z.Hueco), E(2));
         }
 
-        if (modo == Modo.EnL)
+        if (Distribuciones.Recorta(modo))
         {
-            Pintar(g, Rectangle.Inflate(centro, E(1), E(1)), colores.Fondo, E(3));
+            Pintar(g, Rectangle.Inflate(centro, E(1), E(1)), colores.Fondo, E(3)); // el hueco que corta a las demás
         }
 
         Pintar(g, Rectangle.Inflate(centro, -E(1), -E(1)), De(null), E(2));
-        var c = Casilla(i);
-        TextRenderer.DrawText(g, Rotulo(modo, aqui, puesta && actual!.Value.Esquina == null), letra, new Rectangle(c.X, d.Bottom + E(3), c.Width, E(20)),
-            colores.Texto, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-    }
-
-    /// <summary>El nombre de la distribución, o el del hueco que señala el ratón («Soltar» si es la central que ya está ahí).</summary>
-    string Rotulo(Modo modo, bool aqui, bool esCentral)
-    {
-        if (!aqui)
-        {
-            return DibujoDistribucion.Nombre(modo);
-        }
-
-        var hueco = encima!.Value.Hueco;
-        return hueco == null && esCentral ? "Soltar" : DibujoDistribucion.Nombre(hueco);
     }
 
     static void Pintar(Graphics g, Rectangle r, Color c, int radio)
@@ -284,6 +312,7 @@ internal sealed class PanelAcople : FormaFlotante
         if (disposing)
         {
             reloj.Dispose();
+            entrada.Dispose();
         }
 
         base.Dispose(disposing);
@@ -295,8 +324,6 @@ internal sealed class PanelAcople : FormaFlotante
         public Color Fondo => Claro ? Color.FromArgb(243, 243, 243) : Color.FromArgb(40, 40, 40);
 
         public Color Pieza => Claro ? Color.FromArgb(205, 205, 205) : Color.FromArgb(88, 88, 88);
-
-        public Color Texto => Claro ? Color.FromArgb(27, 27, 27) : Color.White;
 
         public static Color Acento => SystemColors.Highlight;
 

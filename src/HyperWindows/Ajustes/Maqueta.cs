@@ -39,9 +39,9 @@ internal sealed class Maqueta : FrameworkElement
         {
             var r = Escala(distribucion.Region(e, area, c, Modo), extra / 2);
             Geometry g = new RectangleGeometry(r, radio, radio);
-            if (Modo == Modo.EnL) g = new CombinedGeometry(GeometryCombineMode.Exclude, g, new RectangleGeometry(mordisco, radio, radio));
-            d.DrawGeometry(Pieza, Modo == Modo.EnL ? lapiz : null, g);
+            if (Distribuciones.Recorta(Modo)) g = new CombinedGeometry(GeometryCombineMode.Exclude, g, new RectangleGeometry(mordisco, radio, radio));
+            d.DrawGeometry(Pieza, lapiz, g);
         }
-        d.DrawRoundedRectangle(Central, null, Modo == Modo.EnL ? centro : Escala(c, extra / 2), radio, radio);
+        d.DrawRoundedRectangle(Central, null, Distribuciones.Encima(Modo) ? centro : Escala(c, extra / 2), radio, radio);
     }
 }

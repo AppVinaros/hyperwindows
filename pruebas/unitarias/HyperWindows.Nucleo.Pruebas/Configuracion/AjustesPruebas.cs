@@ -207,7 +207,8 @@ public class AjustesPruebas
     [Theory]
     [InlineData(Modo.EnL, Modo.Molinete)]
     [InlineData(Modo.Molinete, Modo.Columnas)]
-    [InlineData(Modo.Columnas, Modo.EnL)]
+    [InlineData(Modo.Columnas, Modo.Filas)]
+    [InlineData(Modo.Filas, Modo.EnL)]
     public void Siguiente_distribucion(Modo m, Modo s) => Assert.Equal(s, Ajustes.Siguiente(m));
 
     [Fact]

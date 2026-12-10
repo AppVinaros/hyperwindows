@@ -423,8 +423,10 @@ public class ConsultaGruposPruebas
     {
         using var b = new Banco();
         var (c, esq) = b.Grupo();
-        Assert.Equal(new Sitio(Modo.EnL, null), b.Consulta.SitioDe(c));
-        Assert.Equal(new Sitio(Modo.EnL, Esquina.AbajoDer), b.Consulta.SitioDe(esq[2]));
+        var central = b.Consulta.SitioDe(c)!.Value;
+        Assert.Equal((Modo.EnL, (Esquina?)null, 4), (central.Modo, central.Esquina, central.Vecinas));
+        Assert.Equal(4, central.Ocupadas!.Count);
+        Assert.Equal(Esquina.AbajoDer, b.Consulta.SitioDe(esq[2])!.Value.Esquina);
         Assert.Null(b.Consulta.SitioDe(777));
     }
 
@@ -440,10 +442,13 @@ public class ConsultaGruposPruebas
     }
 
     [Fact]
-    public void Grupos_sin_fondo_en_molinete()
+    public void En_molinete_el_grupo_tambien_lleva_la_plancha()
     {
         using var b = new Banco(Modo.Molinete);
         var (_, esq) = b.Grupo();
-        Assert.True(Assert.Single(b.Consulta.Grupos()).Ventanas.SetEquals([.. esq, 0]));
+        var ventanas = Assert.Single(b.Consulta.Grupos()).Ventanas;
+        Assert.Equal(5, ventanas.Count);
+        Assert.True(ventanas.IsSupersetOf(esq));
+        Assert.DoesNotContain(0, ventanas);
     }
 }

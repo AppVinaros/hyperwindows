@@ -17,6 +17,9 @@ public enum Contorno
 
     /// <summary>Naranja.</summary>
     Naranja,
+
+    /// <summary>El que elija el usuario (<see cref="Ajustes.ColorContorno"/>).</summary>
+    Propio,
 }
 
 /// <summary>Combinación de teclas: código de tecla virtual y modificadores, con los mismos valores que <c>System.Windows.Forms.Keys</c>.</summary>
@@ -65,12 +68,48 @@ public sealed record Ajustes
 {
     IReadOnlyList<string> excluidas = [];
     int separacion = Distribucion.SeparacionPorDefecto;
+    string colorContorno = ColorContornoDeSerie;
+    string? colorSeparacion, colorBarra;
+
+    /// <summary>Color propio del contorno hasta que el usuario elige otro.</summary>
+    public const string ColorContornoDeSerie = "#7D7D7D";
 
     /// <summary>En pausa no se toca ninguna ventana.</summary>
     public bool Activo { get; init; } = true;
 
-    /// <summary>Distribución.</summary>
+    /// <summary>Distribución con cuatro ventanas alrededor o más.</summary>
     public Modo Modo { get; init; } = Modo.EnL;
+
+    /// <summary>Distribución con una sola ventana alrededor.</summary>
+    public Modo ModoCon1 { get; init; } = Modo.EnL;
+
+    /// <summary>Distribución con dos ventanas alrededor.</summary>
+    public Modo ModoCon2 { get; init; } = Modo.EnL;
+
+    /// <summary>Distribución con tres ventanas alrededor.</summary>
+    public Modo ModoCon3 { get; init; } = Modo.EnL;
+
+    /// <summary>La distribución guardada para ese número de ventanas alrededor; una que no vale con ese número, en L.</summary>
+    public Modo ModoCon(int vecinas)
+    {
+        var m = vecinas switch
+        {
+            <= 1 => ModoCon1,
+            2 => ModoCon2,
+            3 => ModoCon3,
+            _ => Modo,
+        };
+        return Distribuciones.Valida(m, vecinas) ? m : Modo.EnL;
+    }
+
+    /// <summary>Los mismos ajustes con otra distribución para ese número de ventanas.</summary>
+    public Ajustes ConModo(int vecinas, Modo m) => vecinas switch
+    {
+        <= 1 => this with { ModoCon1 = m },
+        2 => this with { ModoCon2 = m },
+        3 => this with { ModoCon3 = m },
+        _ => this with { Modo = m },
+    };
 
     /// <summary>Formar los grupos solo al ver una ventana en el centro con las esquinas ocupadas.</summary>
     public bool Automatico { get; init; } = true;
@@ -92,6 +131,26 @@ public sealed record Ajustes
 
     /// <summary>Color del contorno.</summary>
     public Contorno Contorno { get; init; } = Contorno.Gris;
+
+    /// <summary>Color del contorno cuando es <see cref="Contorno.Propio"/>, como «#RRGGBB». Uno que no sea un color deja el de serie.</summary>
+    public string ColorContorno { get => colorContorno; init => colorContorno = ColorHex.Normalizar(value) ?? ColorContornoDeSerie; }
+
+    /// <summary>Cómo se dibuja el contorno.</summary>
+    public Trazo Trazo { get; init; } = Trazo.Liso;
+
+    /// <summary>Color de la separación entre ventanas, como «#RRGGBB». Null: el de serie, gris oscuro.</summary>
+    public string? ColorSeparacion { get => colorSeparacion; init => colorSeparacion = ColorHex.Normalizar(value); }
+
+    /// <summary>Color de la barra que sale al acercar el ratón a una línea, como «#RRGGBB». Null: el de serie, gris claro.</summary>
+    public string? ColorBarra { get => colorBarra; init => colorBarra = ColorHex.Normalizar(value); }
+
+    /// <summary>¿Cambia algo de lo que se dibuja alrededor de las ventanas?</summary>
+    public bool MismoAspecto(Ajustes otro)
+    {
+        ArgumentNullException.ThrowIfNull(otro);
+        return (Separacion, Contorno, ColorContorno, Trazo, ColorSeparacion, ColorBarra)
+            == (otro.Separacion, otro.Contorno, otro.ColorContorno, otro.Trazo, otro.ColorSeparacion, otro.ColorBarra);
+    }
 
     /// <summary>Atajo para centrar o soltar la ventana activa.</summary>
     public Atajo AtajoCentrar { get; init; } = Atajo.CtrlAlt('C');
@@ -129,10 +188,9 @@ public sealed record Ajustes
     }
 
     /// <summary>La distribución siguiente, en el orden del atajo.</summary>
-    public static Modo Siguiente(Modo m) => m switch
+    public static Modo Siguiente(Modo m)
     {
-        Modo.EnL => Modo.Molinete,
-        Modo.Molinete => Modo.Columnas,
-        _ => Modo.EnL,
-    };
+        var l = Distribuciones.Completas;
+        return l[(l.ToList().IndexOf(m) + 1) % l.Count];
+    }
 }

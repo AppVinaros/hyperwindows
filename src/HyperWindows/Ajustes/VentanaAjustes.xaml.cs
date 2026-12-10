@@ -27,7 +27,7 @@ internal sealed partial class VentanaAjustes : Window
         ayudaAtajo.Text = AyudaAtajo;
         EnlazarCasillas();
         actualizacion.Preparar(app);
-        foreach (var (b, m) in new[] { (enL, Modo.EnL), (molinete, Modo.Molinete), (columnas, Modo.Columnas) })
+        foreach (var (b, m) in new[] { (enL, Modo.EnL), (molinete, Modo.Molinete), (columnas, Modo.Columnas), (filas, Modo.Filas) })
             b.Checked += (_, _) => Cambiar(a => a with { Modo = m });
         foreach (var (b, e, t) in new[]
         {
@@ -38,7 +38,8 @@ internal sealed partial class VentanaAjustes : Window
             b.Checked += (_, _) => { gesto.Text = t; demo.Poner(e); };
         verMayus.IsChecked = true; // es el que menos se adivina
         separacion.ValueChanged += (_, _) => Cambiar(a => a with { Separacion = (int)separacion.Value });
-        contorno.SelectionChanged += (_, _) => Cambiar(a => a with { Contorno = (Contorno)contorno.SelectedIndex });
+        contorno.SelectionChanged += (_, _) => AlElegirContorno();
+        trazo.SelectionChanged += (_, _) => Cambiar(a => a with { Trazo = (Trazo)trazo.SelectedIndex });
         inicio.Click += (_, _) =>
         {
             try { app.Arranque.Activo = inicio.IsChecked == true; }
@@ -57,6 +58,56 @@ internal sealed partial class VentanaAjustes : Window
     }
 
     void AlCambiar(object? o, EventArgs e) => Pintar();
+
+    // ---- colores
+    /// <summary>«Otro color…» pide el color la primera vez; luego se cambia con la muestra de al lado.</summary>
+    void AlElegirContorno()
+    {
+        if (pintando)
+        {
+            return;
+        }
+
+        var c = (Contorno)contorno.SelectedIndex;
+        if (c == Contorno.Propio && app.Ajustes.Contorno != Contorno.Propio && SelectorColor.Pedir(app.Ajustes.ColorContorno) is { } hex)
+        {
+            Cambiar(a => a with { Contorno = c, ColorContorno = hex });
+            return;
+        }
+
+        Cambiar(a => a with { Contorno = c });
+        Pintar(); // si ha cancelado el color, el desplegable vuelve a lo que había
+    }
+
+    void AlElegirColor(object o, RoutedEventArgs e)
+    {
+        var a = app.Ajustes;
+        if (ReferenceEquals(o, colorContorno) && SelectorColor.Pedir(a.ColorContorno) is { } c)
+        {
+            Cambiar(x => x with { Contorno = Contorno.Propio, ColorContorno = c });
+        }
+        else if (ReferenceEquals(o, colorSeparacion) && SelectorColor.Pedir(SelectorColor.Separacion(a)) is { } s)
+        {
+            Cambiar(x => x with { ColorSeparacion = s });
+        }
+        else if (ReferenceEquals(o, colorBarra) && SelectorColor.Pedir(SelectorColor.Barra(a)) is { } b)
+        {
+            Cambiar(x => x with { ColorBarra = b });
+        }
+    }
+
+    void AlColorDeSerie(object o, RoutedEventArgs e) =>
+        Cambiar(a => ReferenceEquals(o, serieSeparacion) ? a with { ColorSeparacion = null } : a with { ColorBarra = null });
+
+    void PintarColores(Ajustes a)
+    {
+        SelectorColor.Muestra(colorContorno, a.ColorContorno); // siempre el color propio, que es el que cambia
+        SelectorColor.Muestra(colorSeparacion, SelectorColor.Separacion(a));
+        SelectorColor.Muestra(colorBarra, SelectorColor.Barra(a));
+        serieSeparacion.IsEnabled = a.ColorSeparacion != null;
+        serieBarra.IsEnabled = a.ColorBarra != null;
+        trazo.IsEnabled = a.Contorno != Contorno.Ninguno;
+    }
 
     void EnlazarCasillas()
     {
@@ -90,10 +141,13 @@ internal sealed partial class VentanaAjustes : Window
         enL.IsChecked = a.Modo == Modo.EnL;
         molinete.IsChecked = a.Modo == Modo.Molinete;
         columnas.IsChecked = a.Modo == Modo.Columnas;
+        filas.IsChecked = a.Modo == Modo.Filas;
         separacion.Value = a.Separacion;
         demo.Escenario.Modo = a.Modo;
         separacionTexto.Text = a.Separacion + " px";
         contorno.SelectedIndex = (int)a.Contorno;
+        trazo.SelectedIndex = (int)a.Trazo;
+        PintarColores(a);
         maquetaInicio.Modo = a.Modo;
         maquetaInicio.Opacity = a.Activo ? 1 : 0.4;
         maquetaInicio.Hueco = m1.Hueco = a.Separacion;
