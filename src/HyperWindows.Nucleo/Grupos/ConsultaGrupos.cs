@@ -4,7 +4,7 @@ using HyperWindows.Nucleo.Plataforma;
 namespace HyperWindows.Nucleo.Grupos;
 
 /// <summary>Respuestas para la guía, el panel, el tirador y la ventana de ajustes.</summary>
-public sealed class ConsultaGrupos(EstadoGrupos estado) : IConsultaGrupos
+public sealed class ConsultaGrupos(EstadoGrupos estado, IVentanas ventanas, IPantallas pantallas, Distribucion distribucion) : IConsultaGrupos
 {
     /// <inheritdoc/>
     public int Colocadas => estado.Sesiones.Sum(s => 1 + s.Miembros.Count);
@@ -20,7 +20,7 @@ public sealed class ConsultaGrupos(EstadoGrupos estado) : IConsultaGrupos
 
         // Con el grupo incompleto la guía no se ofrece sola: así se puede acoplar con Windows.
         bool guiada = !s.Incompleta && s.Contiene(h);
-        return new Estructura(s.Modo, Rectangulos.Centro(p.Area, s.Libre, s.Modo), guiada, s.Centro == h);
+        return new Estructura(s.Modo, Rectangulos.Centro(p.Area, s.Libre, s.Modo), guiada, s.Centro == h, s.Divisiones);
     }
 
     /// <inheritdoc/>
@@ -44,5 +44,9 @@ public sealed class ConsultaGrupos(EstadoGrupos estado) : IConsultaGrupos
 
     /// <inheritdoc/>
     public IReadOnlyList<GrupoVisible> Grupos() =>
-        [.. estado.Sesiones.Select(s => new GrupoVisible(s.Centro, s.Modo, s.Miembros.Select(m => m.Ventana).Append(s.Fondo?.Ventana ?? 0).ToHashSet()))];
+        [.. estado.Sesiones.Select(s => new GrupoVisible(s.Centro, s.Modo, s.Miembros.Select(m => m.Ventana).Append(s.Fondo?.Ventana ?? 0).ToHashSet(), BarrasDe(s)))];
+
+    /// <summary>Las barras del grupo donde está ahora la central (que puede estar estirándose). Sin monitor, ninguna.</summary>
+    IReadOnlyList<Barra> BarrasDe(Sesion s) =>
+        pantallas.Buscar(s.Monitor) is { } p ? Barras.De(distribucion, p.Area, ventanas.Marco(s.Centro), s.Modo, s.Divisiones) : [];
 }

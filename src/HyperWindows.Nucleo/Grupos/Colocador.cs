@@ -42,7 +42,7 @@ public sealed class Colocador(
 
     void ColocarEsquina(Sesion s, Esquina esquina, List<Miembro> l, Rectangle area, Rectangle centro, Dictionary<Esquina, Rectangle>? sitios)
     {
-        var region = distribucion.Region(esquina, area, centro, s.Modo);
+        var region = distribucion.Region(esquina, area, centro, s.Modo, s.Divisiones);
         for (int i = 0; i < l.Count; i++)
         {
             var h = l[i].Ventana;
@@ -79,7 +79,7 @@ public sealed class Colocador(
             return null;
         }
 
-        var piezas = l.Select(m => Pieza(m, area, centro, s.Modo)).ToList();
+        var piezas = l.Select(m => Pieza(m, area, centro, s)).ToList();
         var reparto = encaje.Encajar(piezas, area, centro, s.Lados);
         s.Lados = reparto.Lados;
         return l.Select((m, i) => (m.Esquina, Sitio: reparto.Sitios[i])).ToDictionary(x => x.Esquina, x => x.Sitio);
@@ -89,10 +89,10 @@ public sealed class Colocador(
         s.Modo == Modo.EnL && AjustarOtras && l.Count == Sesion.EsquinasLlenas
         && l.DistinctBy(m => m.Esquina).Count() == Sesion.EsquinasLlenas && !l.Any(m => ventanas.Minimizada(m.Ventana));
 
-    Pieza Pieza(Miembro m, Rectangle area, Rectangle centro, Modo modo)
+    Pieza Pieza(Miembro m, Rectangle area, Rectangle centro, Sesion s)
     {
         bool rigida = !ventanas.SabeFluir(m.Ventana);
-        return new Pieza(distribucion.Region(m.Esquina, area, centro, modo), rigida, rigida ? MinimoUtil(m.Ventana) : Size.Empty);
+        return new Pieza(distribucion.Region(m.Esquina, area, centro, s.Modo, s.Divisiones), rigida, rigida ? MinimoUtil(m.Ventana) : Size.Empty);
     }
 
     /// <summary>Crea un grupo con <paramref name="h"/> en el centro y las vecinas en la esquina más cercana, y lo coloca.</summary>

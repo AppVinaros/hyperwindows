@@ -15,7 +15,8 @@ public sealed record Destino(Pantalla Pantalla, Modo Modo, Esquina? Esquina);
 /// <param name="Centro">Rectángulo de la central.</param>
 /// <param name="DelGrupo">Si la ventana ya está en un grupo completo, y por tanto se guía sola.</param>
 /// <param name="EsCentro">Si la ventana es la central.</param>
-public readonly record struct Estructura(Modo Modo, Rectangle Centro, bool DelGrupo, bool EsCentro);
+/// <param name="Divisiones">Líneas entre vecinas que el usuario ha movido.</param>
+public readonly record struct Estructura(Modo Modo, Rectangle Centro, bool DelGrupo, bool EsCentro, Divisiones Divisiones = default);
 
 /// <summary>Qué hueco ocupa una ventana: su distribución y su esquina (null: es la central).</summary>
 /// <param name="Modo">Distribución del grupo.</param>
@@ -26,7 +27,8 @@ public readonly record struct Sitio(Modo Modo, Esquina? Esquina);
 /// <param name="Centro">La central.</param>
 /// <param name="Modo">Distribución.</param>
 /// <param name="Ventanas">Las de alrededor y la plancha de fondo.</param>
-public sealed record GrupoVisible(nint Centro, Modo Modo, IReadOnlySet<nint> Ventanas);
+/// <param name="Barras">Las barras que se pueden arrastrar: bordes de la central y líneas entre vecinas.</param>
+public sealed record GrupoVisible(nint Centro, Modo Modo, IReadOnlySet<nint> Ventanas, IReadOnlyList<Barra> Barras);
 
 /// <summary>Ilumina, mientras se arrastra una ventana, el hueco en el que va a caer.</summary>
 public interface IGuia
@@ -77,6 +79,12 @@ public interface IAccionesGrupos
 
     /// <summary>Suelta el tirador: las demás se recolocan.</summary>
     void TerminarEstirar(nint h);
+
+    /// <summary>Lleva una línea entre vecinas a la coordenada <paramref name="posicion"/> y recoloca el grupo. <paramref name="h"/> es la central.</summary>
+    void Dividir(nint h, Divisor d, int posicion);
+
+    /// <summary>Devuelve una línea entre vecinas a donde la pone el programa. <paramref name="h"/> es la central.</summary>
+    void Restablecer(nint h, Divisor d);
 }
 
 /// <summary>Ajustes del motor que se pueden cambiar en marcha.</summary>

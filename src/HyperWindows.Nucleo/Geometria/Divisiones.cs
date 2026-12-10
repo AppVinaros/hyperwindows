@@ -1,0 +1,158 @@
+using System.Drawing;
+
+namespace HyperWindows.Nucleo.Geometria;
+
+/// <summary>Una línea entre dos vecinas que el usuario puede llevar a otro sitio.</summary>
+public enum Divisor
+{
+    /// <summary>En L: la línea vertical que separa las de la izquierda de las de la derecha.</summary>
+    CruceX,
+
+    /// <summary>En L: la línea horizontal que separa las de arriba de las de abajo.</summary>
+    CruceY,
+
+    /// <summary>En columnas: la línea que parte la columna de la izquierda.</summary>
+    MedioIzq,
+
+    /// <summary>En columnas: la línea que parte la columna de la derecha.</summary>
+    MedioDer,
+}
+
+/// <summary>
+/// Dónde ha dejado el usuario las líneas entre vecinas. Null: donde las pone el programa.
+/// Se guardan en proporción, para que sigan en su sitio si la central se mueve o cambia de tamaño:
+/// las del cruce respecto a la central (0 su borde izquierdo o de arriba, 1 el otro) y las de columnas respecto a la pantalla.
+/// </summary>
+public readonly record struct Divisiones(double? CruceX, double? CruceY, double? MedioIzq, double? MedioDer)
+{
+    /// <summary>Lleva la línea <paramref name="d"/> a la coordenada <paramref name="posicion"/> (x si es vertical, y si es horizontal).</summary>
+    public Divisiones Con(Divisor d, int posicion, Rectangle area, Rectangle centro) => d switch
+    {
+        Divisor.CruceX => this with { CruceX = Fraccion(posicion, centro.Left, centro.Width) },
+        Divisor.CruceY => this with { CruceY = Fraccion(posicion, centro.Top, centro.Height) },
+        Divisor.MedioIzq => this with { MedioIzq = Fraccion(posicion, area.Top, area.Height) },
+        _ => this with { MedioDer = Fraccion(posicion, area.Top, area.Height) },
+    };
+
+    /// <summary>Devuelve la línea <paramref name="d"/> a donde la pone el programa.</summary>
+    public Divisiones Sin(Divisor d) => d switch
+    {
+        Divisor.CruceX => this with { CruceX = null },
+        Divisor.CruceY => this with { CruceY = null },
+        Divisor.MedioIzq => this with { MedioIzq = null },
+        _ => this with { MedioDer = null },
+    };
+
+    static double Fraccion(int posicion, int inicio, int largo) =>
+        largo <= 0 ? 0.5 : Math.Clamp((posicion - inicio) / (double)largo, 0, 1);
+}
+
+/// <summary>Una barra que se puede arrastrar: un borde de la central o una línea entre vecinas.</summary>
+/// <param name="Linea">El tramo de la línea: un rectángulo de ancho 0 si es vertical, o de alto 0 si es horizontal.</param>
+/// <param name="Borde">Si es un borde de la central, cuál.</param>
+/// <param name="Divisor">Si es una línea entre vecinas, cuál.</param>
+public sealed record Barra(Rectangle Linea, Borde? Borde, Divisor? Divisor)
+{
+    /// <summary>¿Va de arriba abajo? Entonces se arrastra en horizontal.</summary>
+    public bool Vertical => Linea.Width == 0;
+
+    /// <summary>Largo del tramo.</summary>
+    public int Largo => Vertical ? Linea.Height : Linea.Width;
+
+    /// <summary>Coordenada de la línea: la x si es vertical, la y si es horizontal.</summary>
+    public int Posicion => Vertical ? Linea.X : Linea.Y;
+}
+
+/// <summary>Las barras de un grupo y cuál hay bajo el ratón.</summary>
+public static class Barras
+{
+    // Un tramo más corto que esto no se ofrece: no se vería y estorbaría.
+    const int TramoMinimo = 40;
+
+    /// <summary>Todas las barras que se pueden arrastrar en el grupo. Primero los bordes de la central.</summary>
+    public static IReadOnlyList<Barra> De(Distribucion d, Rectangle area, Rectangle centro, Modo modo, Divisiones div)
+    {
+        var l = new List<Barra>(Bordes(area, centro, modo));
+        if (modo == Modo.EnL)
+        {
+            l.AddRange(Cruce(d, area, centro, div));
+        }
+        else if (modo == Modo.Columnas)
+        {
+            l.AddRange(Medios(d, area, centro, div));
+        }
+
+        return [.. l.Where(b => b.Largo >= TramoMinimo)];
+    }
+
+    /// <summary>La barra que hay junto al punto, o null. Las esquinas de la central se dejan libres: ahí Windows ya deja estirar en diagonal.</summary>
+    public static Barra? Bajo(IEnumerable<Barra> barras, Point p, Rectangle centro, int alcance, int punta)
+    {
+        if (CercaDeEsquina(p, centro, punta))
+        {
+            return null;
+        }
+
+        return barras.FirstOrDefault(b => Junto(b, p, alcance, punta));
+    }
+
+    /// <summary>Entre <paramref name="barras"/>, la que corresponde a <paramref name="antes"/> tras moverse: la misma línea, en el tramo más cercano al punto.</summary>
+    public static Barra? Misma(IEnumerable<Barra> barras, Barra antes, Point p) =>
+        barras.Where(b => b.Borde == antes.Borde && b.Divisor == antes.Divisor)
+            .OrderBy(b => b.Vertical ? Distancia(p.Y, b.Linea.Top, b.Linea.Bottom) : Distancia(p.X, b.Linea.Left, b.Linea.Right))
+            .FirstOrDefault();
+
+    static bool Junto(Barra b, Point p, int alcance, int punta) => b.Vertical
+        ? Math.Abs(p.X - b.Linea.X) <= alcance && p.Y > b.Linea.Top + punta && p.Y < b.Linea.Bottom - punta
+        : Math.Abs(p.Y - b.Linea.Y) <= alcance && p.X > b.Linea.Left + punta && p.X < b.Linea.Right - punta;
+
+    static bool CercaDeEsquina(Point p, Rectangle c, int punta) =>
+        Math.Min(Math.Abs(p.X - c.Left), Math.Abs(p.X - c.Right)) <= punta && Math.Min(Math.Abs(p.Y - c.Top), Math.Abs(p.Y - c.Bottom)) <= punta;
+
+    static int Distancia(int v, int inicio, int fin) => v < inicio ? inicio - v : v > fin ? v - fin : 0;
+
+    static Barra Vertical(int x, int arriba, int abajo, Borde? b, Divisor? d) => new(Rectangle.FromLTRB(x, arriba, x, abajo), b, d);
+
+    static Barra Horizontal(int y, int izq, int der, Borde? b, Divisor? d) => new(Rectangle.FromLTRB(izq, y, der, y), b, d);
+
+    /// <summary>Los bordes de la central. En molinete y columnas siguen hasta el borde de la pantalla: son también la línea entre dos vecinas.</summary>
+    static IEnumerable<Barra> Bordes(Rectangle a, Rectangle c, Modo modo) => modo switch
+    {
+        Modo.Molinete =>
+        [
+            Vertical(c.Left, c.Top, a.Bottom, Borde.Izq, null), Vertical(c.Right, a.Top, c.Bottom, Borde.Der, null),
+            Horizontal(c.Top, a.Left, c.Right, Borde.Arriba, null), Horizontal(c.Bottom, c.Left, a.Right, Borde.Abajo, null),
+        ],
+        Modo.Columnas => [Vertical(c.Left, a.Top, a.Bottom, Borde.Izq, null), Vertical(c.Right, a.Top, a.Bottom, Borde.Der, null)],
+        _ =>
+        [
+            Vertical(c.Left, c.Top, c.Bottom, Borde.Izq, null), Vertical(c.Right, c.Top, c.Bottom, Borde.Der, null),
+            Horizontal(c.Top, c.Left, c.Right, Borde.Arriba, null), Horizontal(c.Bottom, c.Left, c.Right, Borde.Abajo, null),
+        ],
+    };
+
+    /// <summary>En L: la cruz donde se juntan las cuatro, a los dos lados de la central (o entera, si no pasa por debajo de ella).</summary>
+    static IEnumerable<Barra> Cruce(Distribucion d, Rectangle a, Rectangle c, Divisiones div)
+    {
+        var p = d.PuntoCruce(a, c, div);
+        var h = d.Hueco(c);
+        IEnumerable<Barra> verticales = p.X > h.Left && p.X < h.Right
+            ? [Vertical(p.X, a.Top, h.Top, null, Divisor.CruceX), Vertical(p.X, h.Bottom, a.Bottom, null, Divisor.CruceX)]
+            : [Vertical(p.X, a.Top, a.Bottom, null, Divisor.CruceX)];
+        IEnumerable<Barra> horizontales = p.Y > h.Top && p.Y < h.Bottom
+            ? [Horizontal(p.Y, a.Left, h.Left, null, Divisor.CruceY), Horizontal(p.Y, h.Right, a.Right, null, Divisor.CruceY)]
+            : [Horizontal(p.Y, a.Left, a.Right, null, Divisor.CruceY)];
+        return verticales.Concat(horizontales);
+    }
+
+    /// <summary>En columnas: la línea que parte cada columna en dos.</summary>
+    static IEnumerable<Barra> Medios(Distribucion d, Rectangle a, Rectangle c, Divisiones div)
+    {
+        var h = d.Hueco(c);
+        return
+        [
+            Horizontal(Distribucion.Particion(a, div.MedioIzq), a.Left, h.Left, null, Divisor.MedioIzq),
+            Horizontal(Distribucion.Particion(a, div.MedioDer), h.Right, a.Right, null, Divisor.MedioDer),
+        ];
+    }
+}

@@ -141,7 +141,7 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
         if (movimientos.Tocadas.Contains(h) && r.Size == m.Esperado.Size)
         {
             // Movida sin cambiar de tamaño: va al hueco más cercano. Si la ha estirado, vuelve a su sitio.
-            var destino = Esquinas.Todas.MinBy(e => Distancia(Medio(r), Medio(distribucion.Region(e, area, s.Libre, s.Modo))));
+            var destino = Esquinas.Todas.MinBy(e => Distancia(Medio(r), Medio(distribucion.Region(e, area, s.Libre, s.Modo, s.Divisiones))));
             if (destino != m.Esquina)
             {
                 s.Mudar(m, destino, area);

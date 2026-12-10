@@ -123,8 +123,8 @@ internal sealed class Guia : FormaFlotante, IGuia
         var hueco = g.Centro;
         if (!g.Centro.Contains(p))
         {
-            e = Esquinas.Todas.MinBy(x => Rectangulos.Hasta(p, distribucion.Region(x, pantalla.Area, g.Centro, g.Modo)));
-            hueco = distribucion.Region(e.Value, pantalla.Area, g.Centro, g.Modo);
+            e = Esquinas.Todas.MinBy(x => Rectangulos.Hasta(p, distribucion.Region(x, pantalla.Area, g.Centro, g.Modo, g.Divisiones)));
+            hueco = distribucion.Region(e.Value, pantalla.Area, g.Centro, g.Modo, g.Divisiones);
         }
 
         destino = new Destino(pantalla, g.Modo, e);

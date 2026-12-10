@@ -295,6 +295,33 @@ public sealed class Acciones(
     }
 
     /// <inheritdoc/>
+    public void Dividir(nint h, Divisor d, int posicion)
+    {
+        if (estado.ConCentro(h) is { } s && capas.Area(s) is { } area)
+        {
+            Cambiar(s, s.Divisiones.Con(d, posicion, area, Rectangulos.Centro(area, s.Libre, s.Modo)));
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Restablecer(nint h, Divisor d)
+    {
+        if (estado.ConCentro(h) is { } s)
+        {
+            Cambiar(s, s.Divisiones.Sin(d));
+        }
+    }
+
+    void Cambiar(Sesion s, Divisiones nuevas)
+    {
+        if (nuevas != s.Divisiones)
+        {
+            s.Divisiones = nuevas;
+            colocador.Colocar(s);
+        }
+    }
+
+    /// <inheritdoc/>
     public void TerminarEstirar(nint h)
     {
         estado.Moviendo = 0;

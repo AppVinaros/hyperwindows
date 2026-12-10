@@ -39,7 +39,7 @@ public sealed class Banco : IDisposable
         Revisor = new Revisor(E, Distribucion, Estado, Capas, Colocador);
         Detector = new Detector(E, Distribucion, Estado, Capas, Colocador, Vecindario);
         Acciones = new Acciones(E, E, Avisos, Distribucion, Estado, Plan, Capas, Colocador, Vecindario);
-        Consulta = new ConsultaGrupos(Estado);
+        Consulta = new ConsultaGrupos(Estado, E, E, Distribucion);
         Motor = new Motor(E, E, Eventos, Temporizador, Guia, new PiezasMotor(Estado, Plan, Capas, Cortes, Colocador, Revisor, Detector, Acciones))
         {
             Automatico = automatico,

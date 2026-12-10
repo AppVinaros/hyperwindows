@@ -47,21 +47,42 @@ public sealed class Distribucion
         r.Width <= area.Width - (2 * AnchoMin) && r.Height <= area.Height - (2 * AltoMin);
 
     /// <summary>Rectángulo de la esquina <paramref name="e"/> alrededor de <paramref name="centro"/>.</summary>
-    public Rectangle Region(Esquina e, Rectangle area, Rectangle centro, Modo modo) => modo switch
+    /// <param name="e">Esquina.</param>
+    /// <param name="area">Zona de trabajo del monitor.</param>
+    /// <param name="centro">Rectángulo de la central.</param>
+    /// <param name="modo">Distribución.</param>
+    /// <param name="div">Líneas entre vecinas que el usuario ha movido; por defecto, ninguna.</param>
+    public Rectangle Region(Esquina e, Rectangle area, Rectangle centro, Modo modo, Divisiones div = default) => modo switch
     {
         // Cada una ocupa su esquina entera; se juntan bajo la central, que las corta por encima.
-        Modo.EnL => Cuarto(e, area, CalcularCruce(area, centro).Punto),
-        Modo.Columnas => RegionColumnas(e, area, centro),
+        Modo.EnL => Cuarto(e, area, PuntoCruce(area, centro, div)),
+        Modo.Columnas => RegionColumnas(e, area, centro, div),
         _ => RegionMolinete(e, area, centro),
     };
+
+    /// <summary>En L, dónde se juntan las cuatro: el cruce calculado o, si el usuario ha movido sus líneas, donde las dejó (sin dejar a nadie por debajo del mínimo).</summary>
+    public Point PuntoCruce(Rectangle area, Rectangle centro, Divisiones div)
+    {
+        var p = CalcularCruce(area, centro).Punto;
+        int x = div.CruceX is { } fx ? Entre(centro.Left + (int)Math.Round(fx * centro.Width), area.Left + AnchoMin, area.Right - AnchoMin) : p.X;
+        int y = div.CruceY is { } fy ? Entre(centro.Top + (int)Math.Round(fy * centro.Height), area.Top + AltoMin, area.Bottom - AltoMin) : p.Y;
+        return new Point(x, y);
+    }
+
+    /// <summary>En columnas, altura de la línea que parte una columna: a media pantalla o donde la dejó el usuario.</summary>
+    public static int Particion(Rectangle area, double? fraccion) =>
+        fraccion is { } f ? Entre(area.Top + (int)Math.Round(f * area.Height), area.Top + AltoMin, area.Bottom - AltoMin) : area.Top + (area.Height / 2);
+
+    /// <summary>Como Math.Clamp, pero si no cabe nada (min mayor que max) se queda con el mínimo en vez de fallar.</summary>
+    static int Entre(int v, int min, int max) => Math.Max(min, Math.Min(v, max));
 
     /// <summary>¿Hay un reparto en L en el que todas tengan sitio con la central aquí?</summary>
     public bool CabeEnL(Rectangle area, Rectangle centro) => CalcularCruce(area, centro).Util > 0;
 
-    static Rectangle RegionColumnas(Esquina e, Rectangle area, Rectangle centro)
+    static Rectangle RegionColumnas(Esquina e, Rectangle area, Rectangle centro, Divisiones div)
     {
         int izq = Math.Max(centro.Left, area.Left + AnchoMin), der = Math.Min(centro.Right, area.Right - AnchoMin);
-        int medio = area.Top + (area.Height / 2);
+        int medio = Particion(area, EsDerecha(e) ? div.MedioDer : div.MedioIzq);
         int x1 = EsDerecha(e) ? der : area.Left, x2 = EsDerecha(e) ? area.Right : izq;
         return EsAbajo(e) ? Rectangle.FromLTRB(x1, medio, x2, area.Bottom) : Rectangle.FromLTRB(x1, area.Top, x2, medio);
     }

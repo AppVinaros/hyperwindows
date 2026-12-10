@@ -47,6 +47,9 @@ public sealed class Sesion
     /// <summary>Plancha de fondo. Solo existe en L.</summary>
     public IFondo? Fondo { get; set; }
 
+    /// <summary>Líneas entre vecinas que el usuario ha llevado a otro sitio con el tirador.</summary>
+    public Divisiones Divisiones { get; set; }
+
     /// <summary>En L: a qué lado de la central está cada esquina (ver <see cref="Encaje"/>).</summary>
     public IReadOnlyList<int>? Lados { get; set; }
 

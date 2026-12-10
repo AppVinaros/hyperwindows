@@ -28,6 +28,16 @@ Deja el ratón encima del botón y pulsa en el dibujo el hueco que quieras.
 
 ![Al dejar el ratón en el botón de maximizar sale un dibujo con los huecos, y al pulsar uno la ventana se coloca](docs/maximizar.gif)
 
+### Mover las líneas entre ventanas
+
+Acerca el ratón a la línea que separa dos ventanas del grupo y aparece una barra: arrástrala para repartir el sitio de otra forma, como en la pantalla partida de Windows.
+
+- En los bordes de la ventana central, la barra le cambia el tamaño. En molinete y columnas se puede coger en cualquier punto de la línea, no solo junto a la central.
+- En L, la cruz donde se juntan las cuatro ventanas se puede llevar a otro sitio, por encima, por debajo o a los lados de la central.
+- En columnas, cada columna se puede partir a la altura que quieras.
+
+Doble clic en una línea entre ventanas para devolverla a su sitio. Lo que muevas se mantiene aunque muevas la central.
+
 ### Tres distribuciones
 
 En L, molinete y columnas. Se cambian en los ajustes o con Ctrl+Alt+D.
