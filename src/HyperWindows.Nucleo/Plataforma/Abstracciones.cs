@@ -86,6 +86,9 @@ public interface IFormas
     /// <summary>Deja dicho en la ventana qué central la corta y con qué separación. Con <paramref name="centro"/> 0 se borra.</summary>
     void MarcarCorte(nint h, nint centro, int separacion);
 
+    /// <summary>Deja dicho en la ventana adónde vuelve al soltar el grupo, por si el programa se cierra de golpe. Vacío: se borra.</summary>
+    void RecordarVuelta(nint h, Rectangle sitio);
+
     /// <summary>Deja como estaban las ventanas cortadas si la vez anterior el programa se cerró de golpe.</summary>
     void LimpiarRestos();
 }

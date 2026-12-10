@@ -6,6 +6,7 @@ namespace HyperWindows.Plataforma;
 internal sealed class VentanasWin32(Procesos procesos, FiltroVentanas filtro) : IVentanas, IOrdenVentanas, IFormas
 {
     const string PropCorte = "HyperWindows.Corte", PropSeparacion = "HyperWindows.Separacion";
+    const string PropVueltaXY = "HyperWindows.VueltaXY", PropVueltaWH = "HyperWindows.VueltaWH";
     const string ClaseWindowsTerminal = "CASCADIA_HOSTING_WINDOW_CLASS";
     const int RestaRegiones = 4;
 
@@ -156,30 +157,80 @@ internal sealed class VentanasWin32(Procesos procesos, FiltroVentanas filtro) : 
         Win32.SetPropW(h, PropCorte, centro);
     }
 
+    public void RecordarVuelta(nint h, Rectangle sitio)
+    {
+        if (sitio.IsEmpty)
+        {
+            Win32.RemovePropW(h, PropVueltaXY);
+            Win32.RemovePropW(h, PropVueltaWH);
+            return;
+        }
+
+        Win32.SetPropW(h, PropVueltaXY, Juntar(sitio.X, sitio.Y));
+        Win32.SetPropW(h, PropVueltaWH, Juntar(sitio.Width, sitio.Height)); // nunca 0: el tamaño no es vacío
+    }
+
+    static nint Juntar(int a, int b) => (nint)(((long)a << 32) | (uint)b);
+
+    static Rectangle Vuelta(nint h)
+    {
+        long xy = Win32.GetPropW(h, PropVueltaXY), wh = Win32.GetPropW(h, PropVueltaWH);
+        return wh == 0 ? Rectangle.Empty : new Rectangle((int)(xy >> 32), (int)xy, (int)(wh >> 32), (int)wh);
+    }
+
     /// <summary>Lee la separación que dejó <see cref="MarcarCorte"/>.</summary>
     public static int Separacion(nint h) => Math.Max(0, (int)Win32.GetPropW(h, PropSeparacion) - 1);
 
     /// <summary>Central que corta a esta ventana, o 0.</summary>
     public static nint Corte(nint h) => Win32.GetPropW(h, PropCorte);
 
-    /// <summary>Si la vez anterior el programa se cerró de golpe, deja como estaban las ventanas que quedaron cortadas.</summary>
+    /// <summary>
+    /// Si la vez anterior el programa se cerró de golpe (un fallo, el Administrador de tareas), deja las ventanas como al salir bien:
+    /// sin recorte, la central sin ir encima y cada una en el sitio al que volvía al soltar el grupo.
+    /// </summary>
     public void LimpiarRestos()
     {
         Win32.EnumWindows((h, _) =>
         {
-            nint centro = Corte(h);
-            if (centro != 0 && filtro.DeLaPrueba(Win32.Titulo(h)))
+            if (filtro.DeLaPrueba(Win32.Titulo(h)))
             {
-                Recortar(h, Rectangle.Empty);
-                MarcarCorte(h, 0, 0);
-                if (Win32.IsWindow(centro))
-                {
-                    Win32.SetWindowPos(centro, Win32.NoEncima, 0, 0, 0, 0, Win32.SoloOrden(centro));
-                }
+                QuitarCorte(h);
+                Devolver(h);
             }
 
             return true;
         }, 0);
+    }
+
+    void QuitarCorte(nint h)
+    {
+        nint centro = Corte(h);
+        if (centro == 0)
+        {
+            return;
+        }
+
+        Recortar(h, Rectangle.Empty);
+        MarcarCorte(h, 0, 0);
+        if (Win32.IsWindow(centro))
+        {
+            Win32.SetWindowPos(centro, Win32.NoEncima, 0, 0, 0, 0, Win32.SoloOrden(centro));
+        }
+    }
+
+    void Devolver(nint h)
+    {
+        var sitio = Vuelta(h);
+        if (sitio.IsEmpty)
+        {
+            return;
+        }
+
+        RecordarVuelta(h, Rectangle.Empty);
+        if (!Win32.IsIconic(h) && !Win32.IsZoomed(h))
+        {
+            Win32.Mover(h, sitio);
+        }
     }
 }
 

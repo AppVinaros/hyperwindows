@@ -38,6 +38,9 @@ public sealed class Escritorio : IVentanas, IOrdenVentanas, IFormas, IPantallas
     public List<(nint H, Rectangle R)> Movimientos { get; } = [];
     public bool Limpiado { get; private set; }
 
+    /// <summary>Adónde vuelve cada ventana si el programa se cierra de golpe.</summary>
+    public Dictionary<nint, Rectangle> Vueltas { get; } = [];
+
     public Pantalla Principal => Monitores[0];
 
     public VentanaFalsa Abrir(Rectangle marco, Action<VentanaFalsa>? como = null)
@@ -139,6 +142,18 @@ public sealed class Escritorio : IVentanas, IOrdenVentanas, IFormas, IPantallas
         else
         {
             Marcas[h] = (centro, separacion);
+        }
+    }
+
+    public void RecordarVuelta(nint h, Rectangle sitio)
+    {
+        if (sitio.IsEmpty)
+        {
+            Vueltas.Remove(h);
+        }
+        else
+        {
+            Vueltas[h] = sitio;
         }
     }
 

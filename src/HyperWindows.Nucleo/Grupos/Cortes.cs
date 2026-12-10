@@ -4,7 +4,10 @@ using HyperWindows.Nucleo.Plataforma;
 
 namespace HyperWindows.Nucleo.Grupos;
 
-/// <summary>Da forma de L a las vecinas de cada central en L, y les pone espejo a las Windows Terminal para que su texto rodee el corte.</summary>
+/// <summary>
+/// Da forma de L a las vecinas de cada central en L, y les pone espejo a las Windows Terminal para que su texto rodee el corte.
+/// También deja apuntado en cada ventana adónde vuelve, para que tras un cierre de golpe todo quede como al salir bien.
+/// </summary>
 public sealed class Cortes(IVentanas ventanas, IFormas formas, IEspejos espejos, IAvisos avisos, Distribucion distribucion, EstadoGrupos estado, Capas capas)
 {
     /// <summary>Texto del aviso cuando no se pueden poner los espejos.</summary>
@@ -12,6 +15,7 @@ public sealed class Cortes(IVentanas ventanas, IFormas formas, IEspejos espejos,
 
     readonly Dictionary<nint, nint> cortes = [];                          // ventana cortada → central que la corta
     readonly Dictionary<nint, (Size Ventana, Rectangle Hueco)> puestas = []; // forma puesta a cada ventana, relativa a ella
+    readonly Dictionary<nint, Rectangle> vueltas = [];                    // adónde vuelve cada ventana al soltar su grupo
     bool adaptarTexto = true;
 
     /// <summary>Hace fluir el texto de las Windows Terminal cortadas. Al apagarlo se quitan los espejos.</summary>
@@ -47,6 +51,7 @@ public sealed class Cortes(IVentanas ventanas, IFormas formas, IEspejos espejos,
     /// <summary>Pone al día qué ventanas se cortan: marca las nuevas, devuelve su forma a las que salen y recorta.</summary>
     public void Marcar()
     {
+        AnotarVueltas();
         var ahora = new Dictionary<nint, nint>();
         foreach (var s in estado.Sesiones.Where(s => s.Modo == Modo.EnL))
         {
@@ -69,6 +74,39 @@ public sealed class Cortes(IVentanas ventanas, IFormas formas, IEspejos espejos,
 
         Recortar();
         PonerEspejos();
+    }
+
+    void AnotarVueltas()
+    {
+        var ahora = new Dictionary<nint, Rectangle>();
+        foreach (var s in estado.Sesiones)
+        {
+            foreach (var m in s.Miembros)
+            {
+                ahora[m.Ventana] = m.Original;
+            }
+
+            if (s.Modo == Modo.Columnas && !s.Libre.IsEmpty)
+            {
+                ahora[s.Centro] = s.Libre; // columnas la estira de arriba abajo
+            }
+        }
+
+        foreach (var h in vueltas.Keys.Where(h => !ahora.ContainsKey(h)).ToList())
+        {
+            if (ventanas.Existe(h))
+            {
+                formas.RecordarVuelta(h, Rectangle.Empty);
+            }
+
+            vueltas.Remove(h);
+        }
+
+        foreach (var (h, r) in ahora.Where(x => vueltas.GetValueOrDefault(x.Key) != x.Value))
+        {
+            formas.RecordarVuelta(h, r);
+            vueltas[h] = r;
+        }
     }
 
     void Quitar(nint h)
