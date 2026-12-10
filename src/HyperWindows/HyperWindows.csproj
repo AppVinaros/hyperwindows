@@ -13,7 +13,7 @@
     <AssemblyName>HyperWindows</AssemblyName>
     <StartupObject>HyperWindows.Entrada</StartupObject>
     <ApplicationIcon>icono.ico</ApplicationIcon>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AssemblyTitle>HyperWindows</AssemblyTitle>
   </PropertyGroup>
