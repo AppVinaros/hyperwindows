@@ -4,8 +4,12 @@ Para Windows 11 de 64 bits.
 
 **Novedades**
 
-- Las líneas entre las ventanas del grupo se pueden arrastrar. En L se mueve la cruz donde se juntan las vecinas; en columnas, la altura a la que se parte cada columna. Los bordes de la central se cogen en cualquier punto de la línea. Doble clic en una línea la devuelve a su sitio.
-- Actualizaciones: en Ajustes, «Acerca de», el botón «Comprobar actualizaciones» busca la versión nueva y la instala. También avisa solo, junto al reloj, una vez al día. Lo único que se consulta es la última versión publicada en GitHub, sin enviar ningún dato tuyo, y se puede apagar.
+- Si HyperWindows se cierra de golpe (un fallo, el Administrador de tareas, apagar sin cerrarlo), al volver a abrirlo cada ventana recupera su forma y vuelve al sitio donde estaba antes de entrar en el grupo, igual que al salir de forma normal. Hasta ahora se quitaba el recorte, pero las ventanas se quedaban con el tamaño que tenían dentro del grupo.
+
+**Desde la 1.3.0**
+
+- Las líneas entre las ventanas del grupo se pueden arrastrar. Doble clic en una línea la devuelve a su sitio.
+- En Ajustes, «Acerca de», el botón «Comprobar actualizaciones» busca la versión nueva y la instala. También avisa solo, una vez al día, y se puede apagar.
 
 **Si actualizas desde la 1.2.0 o anterior:** esas versiones no saben buscar actualizaciones, así que esta hay que instalarla a mano. A partir de aquí se actualiza desde el propio programa.
 
