@@ -9,15 +9,17 @@ const ORDEN = [0, 4, 2, 6, 1, 5, 3, 7, 8, 12, 10, 14, 9, 13, 11, 15];
 function leer(f) {
   const cs = [], w = marco.w;
   for (let c = 0; c < w; c++) {
-    const i = f * w + c, a = marco.a[i];
+    const col = c, i = f * w + c, a = marco.a[i];
     if (a & 0x200) continue; // segunda mitad de un carácter ancho
-    const t = marco.s[i] || ' ';
+    let t = marco.s[i] || ' ', ancho = a & 0x100 ? 2 : 1;
+    const cod = t.charCodeAt(0);
+    if (cod >= 0xD800 && cod <= 0xDBFF) { t += marco.s[i + 1] || ''; ancho = 2; if (!(marco.a[i + 1] & 0x200)) c++; } // emoji o icono: dos celdas
     let fg = a & 15, bg = (a >> 4) & 15;
     if (a & 0x4000) [fg, bg] = [bg, fg];
     // El gris de los mensajes llega redondeado a uno demasiado claro para ser fondo.
     const cb = bg === 0 ? '' : bg === 8 ? '#373737' : PALETA[ORDEN[bg]];
     const cf = fg === 7 && !bg ? '' : PALETA[ORDEN[fg]];
-    cs.push({ f, c, t, w: a & 0x100 ? 2 : 1, k: cf + '|' + cb + '|' + (a & 0x8000 ? 'u' : ''), b: t === ' ', fondo: !!cb });
+    cs.push({ f, c: col, t, w: ancho, k: cf + '|' + cb + '|' + (a & 0x8000 ? 'u' : ''), b: t === ' ', fondo: !!cb });
   }
   return cs;
 }

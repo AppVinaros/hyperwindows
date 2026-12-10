@@ -64,6 +64,9 @@ static class ConsolaAjena
             var t = new char[cs.Length];
             var a = new int[cs.Length];
             for (int i = 0; i < cs.Length; i++) { t[i] = cs[i].Car < 32 || char.IsSurrogate((char)cs[i].Car) ? ' ' : (char)cs[i].Car; a[i] = cs[i].Atr; }
+            // Emojis e iconos de fuera del plano básico llegan en dos celdas, una mitad en cada una: se conservan juntas.
+            for (int i = 0; i + 1 < cs.Length; i++)
+                if (char.IsSurrogatePair((char)cs[i].Car, (char)cs[i + 1].Car)) { t[i] = (char)cs[i].Car; t[i + 1] = (char)cs[i + 1].Car; i++; }
             return new Marco(w, alto, new string(t), a, b.Cur.X, b.Cur.Y - b.Vista.T, cur.Visible != 0);
         }
         finally { CloseHandle(h); }

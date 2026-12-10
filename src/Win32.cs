@@ -141,6 +141,9 @@ static class Win32
     public static string Clase(nint h) { var s = new StringBuilder(128); GetClassNameW(h, s, 128); return s.ToString(); }
     public static bool Oculta(nint h) => DwmGetWindowAttribute(h, 14, out int c, 4) == 0 && c != 0; // otro escritorio virtual
     public static void Restaurar(nint h) => ShowWindowAsync(h, 9);
+    [DllImport("user32.dll", EntryPoint = "IsWindowArranged")] static extern bool IsWindowArranged(nint h);
+    /// ¿La ha acoplado Windows (Snap: a un borde, con Win+flechas o con los diseños)?
+    public static bool Acoplada(nint h) { try { return IsWindowArranged(h); } catch (EntryPointNotFoundException) { return false; } }
 
     /// Rectángulo que se ve (sin los bordes invisibles de Windows 11).
     public static Rectangle Marco(nint h)

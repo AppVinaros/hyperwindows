@@ -43,7 +43,7 @@ class Motor : IDisposable
     public void Reiniciar()
     {
         foreach (var s in sesiones.ToList()) Soltar(s);
-        sueltas.Clear(); tocadas.Clear(); porColocar.Clear(); porMirar.Clear();
+        sueltas.Clear(); tocadas.Clear(); arrastradas.Clear(); porColocar.Clear(); porMirar.Clear();
         moviendo = 0;
         if (activo) Automatico = automatico;
     }
@@ -66,6 +66,7 @@ class Motor : IDisposable
 
     readonly List<Sesion> sesiones = [];
     readonly HashSet<nint> tocadas = [];
+    readonly HashSet<nint> arrastradas = []; // movidas a mano (no solo restauradas)
     readonly HashSet<nint> porMirar = []; // candidatas a central sin que nadie las haya arrastrado
     readonly HashSet<nint> sueltas = [];  // el usuario las soltó a propósito: no volver a cogerlas hasta que las mueva
     readonly System.Windows.Forms.Timer reloj = new() { Interval = 120 };
@@ -104,6 +105,7 @@ class Motor : IDisposable
             moviendo = 0;
             if (guia.Terminar(h) is { } d) porColocar[h] = d;
             tocadas.Add(h);
+            arrastradas.Add(h);
             Programar();
             return;
         }
@@ -131,6 +133,8 @@ class Motor : IDisposable
         }
         var movidas = tocadas.ToList();
         tocadas.Clear();
+        var arrastre = arrastradas.ToHashSet();
+        arrastradas.Clear();
         if (porColocar.Count > 0)
         {
             var l = porColocar.ToList();
@@ -140,7 +144,7 @@ class Motor : IDisposable
             Programar();
             return;
         }
-        foreach (var s in sesiones.ToList()) Revisar(s, movidas);
+        foreach (var s in sesiones.ToList()) Revisar(s, movidas, arrastre);
         MarcarCortes();
         var candidatas = movidas.Concat(Win32.Ventanas().Where(porMirar.Contains)).Distinct().ToList(); // de arriba abajo
         porMirar.Clear();
@@ -230,7 +234,10 @@ class Motor : IDisposable
     static Screen Pantalla(nint h) => Screen.FromRectangle(Win32.Marco(h));
     static Rectangle? Area(Sesion s) => Screen.AllScreens.FirstOrDefault(p => p.DeviceName == s.Monitor)?.WorkingArea;
 
-    void Revisar(Sesion s, List<nint> movidas)
+    /// Con menos de cuatro ventanas no hay esquinas que llenar: lo que el usuario coloque con Windows (o a mano) se respeta.
+    static bool Incompleta(Sesion s) => s.Miembros.Count < 4;
+
+    void Revisar(Sesion s, List<nint> movidas, HashSet<nint> arrastre)
     {
         if (Area(s) is not { } area) { QuitarFondo(s); Win32.Desfijar(s.Centro); sesiones.Remove(s); return; } // monitor desconectado
         if (!Win32.IsWindow(s.Centro) || !Win32.IsWindowVisible(s.Centro) || Win32.IsIconic(s.Centro)) { Soltar(s); return; }
@@ -238,6 +245,7 @@ class Motor : IDisposable
 
         bool cambia = false;
         var c = Win32.Marco(s.Centro);
+        if (c != s.EsperadoCentro && Incompleta(s) && Win32.Acoplada(s.Centro)) { sueltas.Add(s.Centro); Soltar(s); return; }
         if (c != s.EsperadoCentro)
         {
             if (s.Modo == Modo.EnL && Pantalla(s.Centro).DeviceName == s.Monitor)
@@ -255,6 +263,7 @@ class Motor : IDisposable
             cambia = true;
         }
         s.Miembros.RemoveAll(m => !Win32.IsWindow(m.H) || !Win32.IsWindowVisible(m.H));
+        var antes = s.Miembros.Count;
         foreach (var m in s.Miembros.ToList())
         {
             if (Win32.IsIconic(m.H) || Win32.IsZoomed(m.H) || Win32.Oculta(m.H)) continue;
@@ -262,6 +271,7 @@ class Motor : IDisposable
             if (r == m.Esperado) continue;
             if (Pantalla(m.H).DeviceName != s.Monitor) { s.Miembros.Remove(m); continue; }
             cambia = true;
+            if (Incompleta(s) && (Win32.Acoplada(m.H) || arrastre.Contains(m.H))) { s.Miembros.Remove(m); sueltas.Add(m.H); continue; } // se queda donde la ha puesto
             if (!movidas.Contains(m.H) || r.Size != m.Esperado.Size) continue; // redimensionada: vuelve a su sitio
             var destino = Enum.GetValues<Esquina>().MinBy(e => Distancia(Medio(r), Medio(Region(e, area, s.Libre, s.Modo))));
             if (destino == m.Esquina) continue;
@@ -273,6 +283,7 @@ class Motor : IDisposable
             else m.Original = Cuadrante(destino, area);
             m.Esquina = destino;
         }
+        if (s.Miembros.Count == 0 && antes > 0) { Soltar(s); return; } // se han ido todas: no queda grupo
         if (cambia) Colocar(s); else Superponer(s);
     }
 
@@ -414,7 +425,9 @@ class Motor : IDisposable
     {
         var s = sesiones.FirstOrDefault(x => x.Monitor == p.DeviceName);
         var c = s == null ? CentroHabitual(p.WorkingArea) : Distribucion.Centro(p.WorkingArea, s.Libre, s.Modo);
-        return (s?.Modo ?? Modo, c, s != null && (s.Centro == h || s.Miembros.Any(m => m.H == h)), s?.Centro == h);
+        // Con el grupo incompleto la guía no se ofrece sola: así se puede acoplar con Windows.
+        bool guiada = s != null && !Incompleta(s) && (s.Centro == h || s.Miembros.Any(m => m.H == h));
+        return (s?.Modo ?? Modo, c, guiada, s?.Centro == h);
     }
 
     /// Qué hueco ocupa una ventana, para marcarlo en el panel.
