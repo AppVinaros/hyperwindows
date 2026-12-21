@@ -8,10 +8,29 @@ namespace HyperWindows.Nucleo.Grupos;
 public sealed class Miembro
 {
     /// <summary>Manejador de la ventana.</summary>
-    public required nint Ventana { get; set; }
+    public required nint Ventana
+    {
+        get;
+        set
+        {
+            Propio = field == value ? Propio : null;
+            field = value;
+        }
+    }
 
     /// <summary>Esquina que ocupa.</summary>
-    public Esquina Esquina { get; set; }
+    public Esquina Esquina
+    {
+        get;
+        set
+        {
+            Propio = field == value ? Propio : null;
+            field = value;
+        }
+    }
+
+    /// <summary>La forma que le ha dado el usuario al estirarla, o null si va donde diga la distribución. Al cambiar de esquina se olvida.</summary>
+    public Rectangle? Propio { get; set; }
 
     /// <summary>A dónde vuelve al soltar el grupo.</summary>
     public Rectangle Original { get; set; }
@@ -33,10 +52,58 @@ public sealed class Sesion
     public required string Monitor { get; init; }
 
     /// <summary>La ventana central.</summary>
-    public nint Centro { get; set; }
+    public nint Centro
+    {
+        get;
+        set
+        {
+            CentroPropio = field == value ? CentroPropio : null;
+            field = value;
+        }
+    }
+
+    /// <summary>La forma que le ha dado el usuario a la central al estirarla. Las demás siguen alrededor de <see cref="Libre"/>.</summary>
+    public Rectangle? CentroPropio { get; set; }
 
     /// <summary>Distribución del grupo.</summary>
-    public Modo Modo { get; set; }
+    public Modo Modo
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                OlvidarFormas();
+            }
+        }
+    }
+
+    /// <summary>Zona de trabajo y número de vecinas para los que valen las formas que ha dado el usuario.</summary>
+    public (Rectangle Area, int Vecinas) FormasDe { get; private set; }
+
+    /// <summary>¿Ha dado el usuario su forma a alguna ventana?</summary>
+    public bool TieneFormas => CentroPropio != null || Miembros.Any(m => m.Propio != null);
+
+    /// <summary>Todas vuelven a ir donde diga la distribución.</summary>
+    public void OlvidarFormas()
+    {
+        CentroPropio = null;
+        foreach (var m in Miembros)
+        {
+            m.Propio = null;
+        }
+    }
+
+    /// <summary>Si ha entrado o salido alguna ventana, o ha cambiado la pantalla, el sitio se reparte de nuevo.</summary>
+    public void RevisarFormas(Rectangle area)
+    {
+        if (FormasDe != (area, Miembros.Count))
+        {
+            FormasDe = (area, Miembros.Count);
+            OlvidarFormas();
+        }
+    }
 
     /// <summary>Rectángulo que el usuario dio a la central.</summary>
     public Rectangle Libre { get; set; }

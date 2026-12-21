@@ -7,7 +7,7 @@ using HyperWindows.Nucleo.Pruebas.Falsos;
 
 namespace HyperWindows.Nucleo.Pruebas.Grupos;
 
-/// <summary>La distribución elegida se adapta cuando hay menos ventanas, y se puede redimensionar igual.</summary>
+/// <summary>La distribución elegida se adapta cuando hay menos ventanas.</summary>
 public class MenosVentanasPruebas
 {
     static Rectangle R(int x1, int y1, int x2, int y2) => Rectangle.FromLTRB(x1, y1, x2, y2);
@@ -141,83 +141,6 @@ public class MenosVentanasPruebas
         almacen.Guardar(a.ConModo(2, Modo.EnL)); // ahora sí la ha elegido
         Assert.DoesNotContain("ModoCon1", archivos.Contenido["a.json"], StringComparison.Ordinal);
         Assert.Equal((null, Modo.EnL, Modo.Abanico), (almacen.Leer().ModoCon1, almacen.Leer().ModoCon2, almacen.Leer().ModoCon3));
-    }
-
-    // ---- redimensionar
-
-    [Fact]
-    public void Estirar_una_vecina_mueve_el_borde_de_la_central_y_no_la_saca()
-    {
-        using var b = new Banco(Modo.Columnas);
-        var (c, esq) = b.Grupo();
-        Cerrar(b, esq[1], esq[2]);
-        b.Arrastrar(esq[0], R(0, 0, 600, 1032));
-        Assert.Equal(2, b.Sesion!.Miembros.Count);
-        Assert.Equal(R(0, 0, 600, 1032), b.E[esq[0]].Marco);
-        Assert.Equal(R(600, 0, 1440, 1032), b.E[c].Marco);
-        Assert.Equal(R(1440, 0, 1920, 1032), b.E[esq[3]].Marco);
-        Assert.Equal(516, b.Sesion.Libre.Height); // al soltar recupera su alto
-    }
-
-    [Fact]
-    public void Estirar_en_columnas_entre_dos_vecinas_mueve_su_linea()
-    {
-        using var b = new Banco(Modo.Columnas);
-        var (_, esq) = b.Grupo();
-        Cerrar(b, esq[1]);
-        var arriba = b.E[esq[0]].Marco;
-        b.Arrastrar(esq[0], arriba with { Height = arriba.Height - 200 });
-        Assert.Equal(arriba.Height - 200, b.E[esq[0]].Marco.Height);
-        Assert.Equal(1032 - (516 - 200), b.E[esq[3]].Marco.Height);
-    }
-
-    [Fact]
-    public void Estirar_en_L_con_dos_reparte_la_pantalla()
-    {
-        using var b = new Banco();
-        var (_, esq) = b.Grupo();
-        Cerrar(b, esq[2], esq[3]);
-        Assert.Equal(R(0, 0, 956, 1032), b.E[esq[0]].Marco);
-        b.Arrastrar(esq[0], R(0, 0, 756, 1032));
-        Assert.Equal(R(0, 0, 756, 1032), b.E[esq[0]].Marco);
-        Assert.Equal(R(764, 0, 1920, 1032), b.E[esq[1]].Marco);
-    }
-
-    [Fact]
-    public void Estirar_en_filas_parte_la_fila_por_otro_sitio()
-    {
-        using var b = new Banco(Modo.Filas);
-        var (_, esq) = b.Grupo();
-        Cerrar(b, esq[2]);
-        b.Arrastrar(esq[0], R(0, 0, 756, 250));
-        Assert.Equal(R(0, 0, 756, 250), b.E[esq[0]].Marco);
-        Assert.Equal(R(764, 0, 1920, 250), b.E[esq[1]].Marco);
-        Assert.Equal(R(0, 782, 1920, 1032), b.E[esq[3]].Marco);
-    }
-
-    [Fact]
-    public void Estirar_la_de_al_lado_y_la_central()
-    {
-        using var b = new Banco(Modo.Columnas);
-        var (c, esq) = b.Grupo();
-        Cerrar(b, esq[1], esq[2], esq[3]);
-        b.Arrastrar(esq[0], R(0, 0, 752, 1032));
-        Assert.Equal(R(760, 0, 1920, 1032), b.E[c].Marco);
-        b.Arrastrar(c, R(1100, 0, 1920, 1032));
-        Assert.Equal(R(0, 0, 1092, 1032), b.E[esq[0]].Marco);
-        b.Arrastrar(c, R(10, 0, 1920, 1032)); // ni estirándola del todo deja a la otra sin sitio
-        Assert.Equal(R(0, 0, 312, 1032), b.E[esq[0]].Marco);
-    }
-
-    [Fact]
-    public void Estirar_por_el_borde_de_la_pantalla_la_devuelve_a_su_sitio()
-    {
-        using var b = new Banco(Modo.Columnas);
-        var (_, esq) = b.Grupo();
-        Cerrar(b, esq[1], esq[2]);
-        b.Arrastrar(esq[0], R(100, 0, 480, 1032));
-        Assert.Equal(R(0, 0, 480, 1032), b.E[esq[0]].Marco);
-        Assert.NotNull(b.Sesion!.Miembro(esq[0]));
     }
 
     [Fact]

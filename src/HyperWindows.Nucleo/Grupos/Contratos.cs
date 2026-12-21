@@ -6,9 +6,9 @@ namespace HyperWindows.Nucleo.Grupos;
 
 /// <summary>Hueco elegido al soltar una ventana: un monitor, una distribución y una esquina (null: el centro).</summary>
 /// <param name="Pantalla">Monitor.</param>
-/// <param name="Modo">Distribución.</param>
+/// <param name="Modo">Distribución. Null: la que toque según las ventanas que haya, porque el usuario no ha elegido ninguna.</param>
 /// <param name="Esquina">Esquina, o null para el centro.</param>
-public sealed record Destino(Pantalla Pantalla, Modo Modo, Esquina? Esquina);
+public sealed record Destino(Pantalla Pantalla, Modo? Modo, Esquina? Esquina);
 
 /// <summary>Los huecos que hay (o habría) en una pantalla, para guiar el arrastre.</summary>
 /// <param name="Modo">Distribución.</param>
@@ -16,7 +16,8 @@ public sealed record Destino(Pantalla Pantalla, Modo Modo, Esquina? Esquina);
 /// <param name="DelGrupo">Si la ventana ya está en un grupo completo, y por tanto se guía sola.</param>
 /// <param name="EsCentro">Si la ventana es la central.</param>
 /// <param name="Divisiones">Líneas entre vecinas que el usuario ha movido.</param>
-public readonly record struct Estructura(Modo Modo, Rectangle Centro, bool DelGrupo, bool EsCentro, Divisiones Divisiones = default);
+/// <param name="Entra">Si es de fuera y al grupo le caben más: se guía sola, con la distribución que tendrá el grupo al entrar ella.</param>
+public readonly record struct Estructura(Modo Modo, Rectangle Centro, bool DelGrupo, bool EsCentro, Divisiones Divisiones = default, bool Entra = false);
 
 /// <summary>Qué hueco ocupa una ventana: su distribución y su esquina (null: es la central).</summary>
 /// <param name="Modo">Distribución del grupo.</param>
@@ -69,8 +70,8 @@ public interface IAccionesGrupos
     /// <summary>Centra la ventana activa; si ya era la central, suelta el grupo.</summary>
     void Alternar();
 
-    /// <summary>Pone una ventana en un hueco. Si está ocupado, se cambian el sitio.</summary>
-    void ColocarEn(nint h, Pantalla p, Modo modo, Esquina? e);
+    /// <summary>Pone una ventana en un hueco. Si está ocupado, se cambian el sitio. Sin <paramref name="modo"/>, el grupo toma la distribución que toque según sus ventanas.</summary>
+    void ColocarEn(nint h, Pantalla p, Modo? modo, Esquina? e);
 
     /// <summary>Desde el panel del botón de maximizar: centra la ventana con esa distribución, o la suelta si ya la tenía.</summary>
     void Elegir(nint h, Modo modo);

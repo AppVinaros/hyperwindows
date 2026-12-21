@@ -54,7 +54,7 @@ public sealed class Acciones(
     }
 
     /// <inheritdoc/>
-    public void ColocarEn(nint h, Pantalla p, Modo modo, Esquina? e)
+    public void ColocarEn(nint h, Pantalla p, Modo? modo, Esquina? e)
     {
         if (!ventanas.Gestionable(h))
         {
@@ -67,13 +67,17 @@ public sealed class Acciones(
             Sacar(o, h);
         }
 
-        var s = estado.DeMonitor(p.Nombre) ?? Formar(h, p, modo, e);
+        var s = estado.DeMonitor(p.Nombre) ?? Formar(h, p, modo ?? estado.Modo, e);
         if (s == null)
         {
             return;
         }
 
-        Preferir(s, h, modo);
+        if (modo is { } elegido)
+        {
+            Preferir(s, h, elegido);
+        }
+
         if (e is { } esquina)
         {
             if (AEsquina(s, h, esquina, p.Area))
@@ -174,6 +178,7 @@ public sealed class Acciones(
         }
         else
         {
+            s.Libre = LibreAlCrecer(s, area);
             Entrar(s, h, otro, e, area);
         }
 
@@ -200,7 +205,9 @@ public sealed class Acciones(
     {
         if (otro != null)
         {
-            var libres = Esquinas.Todas.Where(x => s.Miembros.All(m => m.Esquina != x)).ToList();
+            // Mejor la de al lado de la suya, para que se aparte sin cambiar de lado de la central.
+            var alLado = s.Modo == Modo.Filas ? Formas.Horizontal(e) : Formas.Vertical(e);
+            var libres = Esquinas.Todas.Where(x => s.Miembros.All(m => m.Esquina != x)).OrderBy(x => x != alLado).ToList();
             if (libres.Count > 0)
             {
                 otro.Esquina = libres[0];
@@ -215,12 +222,28 @@ public sealed class Acciones(
         s.Miembros.Add(new Miembro { Ventana = h, Esquina = e, Original = Cuadrante(e, area) });
     }
 
+    /// <summary>
+    /// Rectángulo de la central cuando entra otra ventana. Con una sola al lado puede ser casi toda la pantalla:
+    /// se centra y se estrecha para que quede sitio a los dos lados.
+    /// </summary>
+    internal static Rectangle LibreAlCrecer(Sesion s, Rectangle area)
+    {
+        if (s.Modo != Modo.AlLado || (s.Libre.Left >= area.Left + Distribucion.AnchoMin && s.Libre.Right <= area.Right - Distribucion.AnchoMin))
+        {
+            return s.Libre;
+        }
+
+        int ancho = Math.Min(s.Libre.Width, area.Width - (2 * Distribucion.AnchoMin));
+        return new Rectangle(area.Left + ((area.Width - ancho) / 2), s.Libre.Y, ancho, s.Libre.Height);
+    }
+
     /// <summary>La ventana pasa al centro y la central ocupa su sitio (o la esquina con menos ventanas, si venía de fuera).</summary>
     void CambiarCentro(Sesion s, nint h, Rectangle area)
     {
         var m = s.Miembro(h);
         if (m == null)
         {
+            s.Libre = LibreAlCrecer(s, area);
             var e = Esquinas.Todas.MinBy(q => s.Miembros.Count(x => x.Esquina == q));
             m = new Miembro { Ventana = h, Esquina = e, Original = Cuadrante(e, area) };
             s.Miembros.Add(m);
@@ -338,9 +361,10 @@ public sealed class Acciones(
 
     void Cambiar(Sesion s, Divisiones nuevas)
     {
-        if (nuevas != s.Divisiones)
+        if (nuevas != s.Divisiones || s.TieneFormas)
         {
             s.Divisiones = nuevas;
+            s.OlvidarFormas(); // las líneas son de todas
             colocador.Colocar(s);
         }
     }

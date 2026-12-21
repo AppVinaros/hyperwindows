@@ -1,3 +1,4 @@
+using System.Drawing;
 using HyperWindows.Nucleo.Geometria;
 using HyperWindows.Nucleo.Plataforma;
 
@@ -25,7 +26,13 @@ public sealed class ConsultaGrupos(EstadoGrupos estado, IVentanas ventanas, IPan
             return new Estructura(estado.Modo, Rectangulos.CentroHabitual(p.Area), false, false);
         }
 
-        // Con el grupo incompleto la guía no se ofrece sola: así se puede acoplar con Windows.
+        if (s.Incompleta && !s.Contiene(h))
+        {
+            var modo = estado.ModoPara(s.Miembros.Count + 1);
+            return new Estructura(modo, Rectangulos.Centro(p.Area, Acciones.LibreAlCrecer(s, p.Area), modo, s.Ocupadas), false, false, s.Divisiones, Entra: true);
+        }
+
+        // Con el grupo incompleto, a las suyas la guía no se les ofrece sola: así se pueden sacar o acoplar con Windows.
         bool guiada = !s.Incompleta && s.Contiene(h);
         return new Estructura(s.Modo, Rectangulos.Centro(p.Area, s.Libre, s.Modo, s.Ocupadas), guiada, s.Centro == h, s.Divisiones);
     }
@@ -54,6 +61,19 @@ public sealed class ConsultaGrupos(EstadoGrupos estado, IVentanas ventanas, IPan
         [.. estado.Sesiones.Select(s => new GrupoVisible(s.Centro, s.Modo, s.Miembros.Select(m => m.Ventana).Append(s.Fondo?.Ventana ?? 0).ToHashSet(), BarrasDe(s), s.Ocupadas))];
 
     /// <summary>Las barras del grupo donde está ahora la central (que puede estar estirándose). Sin monitor, ninguna.</summary>
-    IReadOnlyList<Barra> BarrasDe(Sesion s) =>
-        pantallas.Buscar(s.Monitor) is { } p ? Barras.De(distribucion, p.Area, ventanas.Marco(s.Centro), s.Modo, s.Divisiones, s.Ocupadas) : [];
+    IReadOnlyList<Barra> BarrasDe(Sesion s)
+    {
+        if (pantallas.Buscar(s.Monitor) is not { } p)
+        {
+            return [];
+        }
+
+        IReadOnlyList<Barra> Alrededor(Rectangle centro) => Barras.De(distribucion, p.Area, centro, s.Modo, s.Divisiones, s.Ocupadas);
+        var barras = Alrededor(ventanas.Marco(s.Centro));
+
+        // Si el usuario ha dado su forma a la central, las vecinas no se han movido: sus líneas siguen donde estaban.
+        return s.CentroPropio == null
+            ? barras
+            : [.. barras.Where(b => b.Borde != null), .. Alrededor(Rectangulos.Centro(p.Area, s.Libre, s.Modo, s.Ocupadas)).Where(b => b.Divisor != null)];
+    }
 }

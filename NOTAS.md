@@ -4,7 +4,11 @@ Para Windows 11 de 64 bits.
 
 **Novedades**
 
-- Puedes estirar cualquier ventana del grupo por su borde: al soltarla, la línea que toca se va con ella y las demás se adaptan. Funciona con cualquier número de ventanas.
+- Añadir ventanas al grupo es más fácil: con menos de cuatro alrededor, arrastra la nueva a un hueco, sin pulsar Mayús, y el grupo pasa a la forma de una ventana más. Con Ctrl la mueves por encima sin que entre.
+- Al estirar una ventana del grupo por su borde se queda como la dejes, sin mover a las demás, y sigue en el grupo. Para que se adapten todas, usa la barra que sale entre dos ventanas.
+
+**Desde la 1.6.0**
+
 - La distribución que elijas se adapta sola cuando hay menos ventanas, si no has elegido otra para ese número. Con tres alrededor, ahora también filas.
 - En filas, cada fila se puede partir por donde quieras.
 - En las Windows Terminal cortadas se puede seleccionar el texto con el ratón tal como se ve: al soltar se copia, y con doble clic se elige una palabra.

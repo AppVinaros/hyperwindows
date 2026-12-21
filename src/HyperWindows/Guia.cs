@@ -103,13 +103,14 @@ internal sealed class Guia : FormaFlotante, IGuia
     }
 
     /// <summary>
-    /// Las del grupo se guían solas; una ventana de fuera, solo con Mayús, para no estorbar al moverla por la pantalla.
+    /// Las del grupo se guían solas, y una de fuera también si al grupo le caben más. Con el grupo completo, solo con Mayús,
+    /// para no estorbar al moverla por la pantalla.
     /// Con Ctrl no se guía nada, y la central no se guía hasta que se aleja de donde estaba.
     /// </summary>
     bool Ofrecer(Point p, Pantalla pantalla, Estructura g)
     {
         bool mayus = ModifierKeys.HasFlag(Keys.Shift);
-        if (ModifierKeys.HasFlag(Keys.Control) || !pantalla.Area.Contains(p) || (!g.DelGrupo && !mayus))
+        if (ModifierKeys.HasFlag(Keys.Control) || !pantalla.Area.Contains(p) || (!g.DelGrupo && !g.Entra && !mayus))
         {
             return false;
         }
@@ -123,11 +124,13 @@ internal sealed class Guia : FormaFlotante, IGuia
         var hueco = g.Centro;
         if (!g.Centro.Contains(p))
         {
-            e = Esquinas.Todas.MinBy(x => Rectangulos.Hasta(p, distribucion.Region(x, pantalla.Area, g.Centro, g.Modo, g.Divisiones)));
+            // El abanico no usa una de las esquinas.
+            e = Esquinas.Todas.Where(x => Distribuciones.Puestos(g.Modo)?.Contains(x) ?? true)
+                .MinBy(x => Rectangulos.Hasta(p, distribucion.Region(x, pantalla.Area, g.Centro, g.Modo, g.Divisiones)));
             hueco = distribucion.Region(e.Value, pantalla.Area, g.Centro, g.Modo, g.Divisiones);
         }
 
-        destino = new Destino(pantalla, g.Modo, e);
+        destino = new Destino(pantalla, g.Entra ? null : g.Modo, e);
         var nueva = $"{hueco}{g.Centro}{e}";
         if (nueva != clave)
         {

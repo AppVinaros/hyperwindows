@@ -24,10 +24,11 @@ public sealed class Colocador(
         }
 
         Ajustar(s);
+        s.RevisarFormas(area);
         var centro = Rectangulos.Centro(area, s.Libre, s.Modo, s.Ocupadas);
-        if (ventanas.Marco(s.Centro) != centro)
+        if (ventanas.Marco(s.Centro) != (s.CentroPropio ?? centro))
         {
-            ventanas.Mover(s.Centro, centro);
+            ventanas.Mover(s.Centro, s.CentroPropio ?? centro);
         }
 
         var sitios = Encajar(s, area, centro);
@@ -93,7 +94,7 @@ public sealed class Colocador(
             var h = l[i].Ventana;
             if (capas.EnSuSitio(h))
             {
-                ventanas.Mover(h, sitios?[esquina] ?? Sitio(s, h, Rectangulos.Trozo(region, i, l.Count), centro));
+                ventanas.Mover(h, l[i].Propio ?? sitios?[esquina] ?? Sitio(s, h, Rectangulos.Trozo(region, i, l.Count), centro));
             }
         }
     }

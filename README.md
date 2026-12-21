@@ -33,9 +33,11 @@ Al mover una ventana del grupo se ilumina el hueco donde va a caer. Si está ocu
 
 ![La ventana central se arrastra a la esquina de arriba a la derecha y se cambia con la que había](docs/arrastrar.gif)
 
-### Mayús + arrastrar para meter una ventana nueva
+### Añadir una ventana al grupo
 
-Si la ventana no está en el grupo, mantén pulsada Mayús mientras la arrastras. Sin la tecla no se ilumina ningún hueco.
+Con menos de cuatro ventanas alrededor, arrastra la nueva: se ilumina el hueco donde va a caer y, al soltarla, el grupo pasa a la forma que tengas para una ventana más. Si el hueco está ocupado, la que estaba se aparta. Para moverla por encima sin que entre, mantén pulsada Ctrl.
+
+Con el grupo completo, mantén pulsada Mayús mientras la arrastras: sustituye a la que haya en ese hueco.
 
 ![Con la tecla Mayús pulsada, una ventana suelta se arrastra al hueco libre y toma forma de L](docs/mayus.gif)
 
@@ -52,9 +54,14 @@ Acerca el ratón a la línea que separa dos ventanas del grupo y aparece una bar
 - En los bordes de la ventana central, la barra le cambia el tamaño. En molinete y columnas se puede coger en cualquier punto de la línea, no solo junto a la central.
 - En L, la cruz donde se juntan las cuatro ventanas se puede llevar a otro sitio, por encima, por debajo o a los lados de la central.
 - En columnas, cada columna se puede partir a la altura que quieras; en filas, cada fila por donde quieras.
-- También puedes estirar cualquier ventana del grupo por su borde: al soltarla, la línea que toca se va con ella y las demás se adaptan.
 
 Doble clic en una línea entre ventanas para devolverla a su sitio. Lo que muevas se mantiene aunque muevas la central.
+
+### Dar a una ventana la forma que quieras
+
+Estira cualquier ventana del grupo por su borde, como siempre en Windows: se queda como la dejes, las demás no se mueven y sigue en el grupo. Puede dejar un hueco o tapar a otra.
+
+Vuelve a su sitio al mover una línea con la barra, al hacer doble clic en ella, al cambiar de distribución o cuando entra o sale una ventana.
 
 ### Colores de las líneas
 

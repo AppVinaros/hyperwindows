@@ -12,8 +12,6 @@ public sealed record Movimientos(IReadOnlyCollection<nint> Tocadas, IReadOnlySet
 /// <summary>Tras cada movimiento decide qué ha querido hacer el usuario con el grupo: seguir, cambiar huecos o soltarlo.</summary>
 public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribucion, EstadoGrupos estado, Capas capas, Colocador colocador)
 {
-    const int Holgura = 2; // redondeos de los marcos
-
     enum Central { Igual, Cambia, Soltada }
 
     /// <summary>Revisa un grupo y lo recoloca si ha cambiado algo.</summary>
@@ -62,14 +60,43 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
             return Central.Soltada;
         }
 
+        if (capas.MonitorDe(s.Centro) == s.Monitor && Estiramiento.EsEstirada(s.EsperadoCentro, c) && CentralEstirada(s, c, movimientos) is { } estirada)
+        {
+            return estirada;
+        }
+
         if (SeHaIdo(s, c, area))
         {
             colocador.Soltar(s);
             return Central.Soltada;
         }
 
+        if (movimientos.Arrastradas.Contains(s.Centro))
+        {
+            s.CentroPropio = null;
+        }
+        else
+        {
+            s.OlvidarFormas(); // con la barra se mueven las líneas de todas
+        }
+
         s.Libre = Rectangulos.Libre(s.Modo, c, s.Libre);
         return Central.Cambia;
+    }
+
+    /// <summary>
+    /// La central ha cambiado de tamaño. Si la ha estirado el usuario, se queda como la ha dejado y las demás no se mueven.
+    /// Si la ha estirado Windows a la vez que otra, vuelve a su sitio. Null: ha sido con la barra, y las demás se adaptan.
+    /// </summary>
+    Central? CentralEstirada(Sesion s, Rectangle c, Movimientos movimientos)
+    {
+        if (!movimientos.Arrastradas.Contains(s.Centro))
+        {
+            return s.CentroYaAcoplado && movimientos.Arrastradas.Count > 0 ? Central.Cambia : null;
+        }
+
+        (s.CentroPropio, s.EsperadoCentro, s.CentroYaAcoplado) = (c, c, ventanas.AcopladaPorWindows(s.Centro));
+        return Central.Igual;
     }
 
     /// <summary>¿La ha llevado a otro sitio? Si solo la ha estirado, sigue siendo la central.</summary>
@@ -147,8 +174,10 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
 
         if (LaHaEstirado(m, movimientos))
         {
-            Estirar(s, m, area);
-            return true;
+            // Se queda con la forma que le ha dado, y las demás no se mueven.
+            var forma = ventanas.Marco(h);
+            (m.Propio, m.Esperado, m.YaAcoplada) = (forma, forma, ventanas.AcopladaPorWindows(h));
+            return false;
         }
 
         if (SeQuedaDondeEsta(s, m, movimientos))
@@ -174,28 +203,6 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
 
     bool LaHaEstirado(Miembro m, Movimientos movimientos) =>
         movimientos.Arrastradas.Contains(m.Ventana) && !LaHaAcoplado(m.Ventana, m.Esperado, m.YaAcoplada, movimientos) && Estiramiento.EsEstirada(m.Esperado, ventanas.Marco(m.Ventana));
-
-    /// <summary>
-    /// El usuario ha estirado una vecina: la línea que toca se va con ella, como en la pantalla partida de Windows. Si es un borde
-    /// de la central, cambia la central; si está entre dos vecinas, se reparten de otra forma. Por un borde de la pantalla, vuelve a su sitio.
-    /// </summary>
-    void Estirar(Sesion s, Miembro m, Rectangle area)
-    {
-        var centro = Rectangulos.Centro(area, s.Libre, s.Modo, s.Ocupadas);
-        var barras = Barras.De(distribucion, area, centro, s.Modo, s.Divisiones, s.Ocupadas);
-        foreach (var (barra, cuanto) in Estiramiento.Lineas(m.Esperado, ventanas.Marco(m.Ventana), barras, distribucion.Separacion + Holgura))
-        {
-            if (barra.Borde is { } borde)
-            {
-                centro = Estiramiento.Estirar(centro, area, borde, cuanto);
-                s.Libre = Rectangulos.Libre(s.Modo, centro, s.Libre);
-            }
-            else if (barra.Divisor is { } divisor)
-            {
-                s.Divisiones = s.Divisiones.Con(divisor, barra.Posicion + cuanto, area, centro);
-            }
-        }
-    }
 
     /// <summary>Con el grupo a medias, lo que el usuario acopla con Windows o lleva a mano se respeta.</summary>
     bool SeQuedaDondeEsta(Sesion s, Miembro m, Movimientos movimientos) =>
