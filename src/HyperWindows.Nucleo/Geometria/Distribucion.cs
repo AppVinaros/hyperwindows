@@ -57,7 +57,7 @@ public sealed class Distribucion
         // Cada una ocupa su esquina entera; se juntan bajo la central, que las corta por encima.
         Modo.EnL or Modo.EnLGirada => Cuarto(e, area, PuntoCruce(area, centro, div)),
         Modo.Columnas => RegionColumnas(e, area, centro, div),
-        Modo.Filas => RegionFilas(e, area, centro),
+        Modo.Filas => RegionFilas(e, area, centro, div),
         Modo.Abanico => RegionAbanico(e, area, centro),
         Modo.AlLado => RegionAlLado(e, area, centro),
         _ => RegionMolinete(e, area, centro),
@@ -89,6 +89,10 @@ public sealed class Distribucion
     public static int Particion(Rectangle area, double? fraccion) =>
         fraccion is { } f ? Entre(area.Top + (int)Math.Round(f * area.Height), area.Top + AltoMin, area.Bottom - AltoMin) : area.Top + (area.Height / 2);
 
+    /// <summary>En filas, dónde está la línea que parte una fila: a media pantalla o donde la dejó el usuario.</summary>
+    public static int ParticionFila(Rectangle area, double? fraccion) =>
+        fraccion is { } f ? Entre(area.Left + (int)Math.Round(f * area.Width), area.Left + AnchoMin, area.Right - AnchoMin) : area.Left + (area.Width / 2);
+
     /// <summary>Como Math.Clamp, pero si no cabe nada (min mayor que max) se queda con el mínimo en vez de fallar.</summary>
     static int Entre(int v, int min, int max) => Math.Max(min, Math.Min(v, max));
 
@@ -103,12 +107,12 @@ public sealed class Distribucion
         return EsAbajo(e) ? Rectangle.FromLTRB(x1, medio, x2, area.Bottom) : Rectangle.FromLTRB(x1, area.Top, x2, medio);
     }
 
-    /// <summary>Filas: la central de lado a lado; dos arriba y dos abajo, partidas por la mitad.</summary>
-    Rectangle RegionFilas(Esquina e, Rectangle area, Rectangle centro)
+    /// <summary>Filas: la central de lado a lado; dos arriba y dos abajo, partidas por la mitad o por donde diga el usuario.</summary>
+    Rectangle RegionFilas(Esquina e, Rectangle area, Rectangle centro, Divisiones div)
     {
         var h = Hueco(centro);
         int arr = Math.Max(h.Top, area.Top + AltoMin), aba = Math.Min(h.Bottom, area.Bottom - AltoMin);
-        int medio = area.Left + (area.Width / 2), m = separacion / 2;
+        int medio = ParticionFila(area, EsAbajo(e) ? div.MedioAbajo : div.MedioArriba), m = separacion / 2;
         int x1 = EsDerecha(e) ? medio + m : area.Left, x2 = EsDerecha(e) ? area.Right : medio - m;
         return EsAbajo(e) ? Rectangle.FromLTRB(x1, aba, x2, area.Bottom) : Rectangle.FromLTRB(x1, area.Top, x2, arr);
     }

@@ -28,7 +28,7 @@ internal sealed partial class VentanaAjustes : Window
         EnlazarCasillas();
         actualizacion.Preparar(app);
         foreach (var (b, m) in new[] { (enL, Modo.EnL), (molinete, Modo.Molinete), (columnas, Modo.Columnas), (filas, Modo.Filas) })
-            b.Checked += (_, _) => Cambiar(a => a with { Modo = m });
+            b.Checked += (_, _) => Cambiar(a => a.ConModoGeneral(m));
         foreach (var (b, e, t) in new[]
         {
             (verArrastrar, Escena.Arrastrar, "Para mover una ventana que ya está en el grupo. Si el hueco está ocupado, las dos se cambian el sitio."),

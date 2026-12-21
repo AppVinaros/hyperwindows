@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using HyperWindows.Nucleo.Geometria;
 
 namespace HyperWindows.Nucleo.Configuracion;
@@ -80,17 +81,20 @@ public sealed record Ajustes
     /// <summary>Distribución con cuatro ventanas alrededor o más.</summary>
     public Modo Modo { get; init; } = Modo.EnL;
 
-    /// <summary>Distribución con una sola ventana alrededor.</summary>
-    public Modo ModoCon1 { get; init; } = Modo.EnL;
+    /// <summary>Distribución elegida con una sola ventana alrededor. Null: no se ha elegido y sigue a la de una ventana más.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] // las versiones anteriores no saben leer null
+    public Modo? ModoCon1 { get; init; }
 
-    /// <summary>Distribución con dos ventanas alrededor.</summary>
-    public Modo ModoCon2 { get; init; } = Modo.EnL;
+    /// <summary>Distribución elegida con dos ventanas alrededor. Null: no se ha elegido y sigue a la de una ventana más.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] // las versiones anteriores no saben leer null
+    public Modo? ModoCon2 { get; init; }
 
-    /// <summary>Distribución con tres ventanas alrededor.</summary>
-    public Modo ModoCon3 { get; init; } = Modo.EnL;
+    /// <summary>Distribución elegida con tres ventanas alrededor. Null: no se ha elegido y sigue a la de una ventana más.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] // las versiones anteriores no saben leer null
+    public Modo? ModoCon3 { get; init; }
 
-    /// <summary>La distribución guardada para ese número de ventanas alrededor; una que no vale con ese número, en L.</summary>
-    public Modo ModoCon(int vecinas)
+    /// <summary>La distribución elegida para ese número de ventanas alrededor; null si no se ha elegido o no vale con ese número.</summary>
+    public Modo? ModoCon(int vecinas)
     {
         var m = vecinas switch
         {
@@ -99,7 +103,7 @@ public sealed record Ajustes
             3 => ModoCon3,
             _ => Modo,
         };
-        return Distribuciones.Valida(m, vecinas) ? m : Modo.EnL;
+        return m is { } elegida && Distribuciones.Valida(elegida, vecinas) ? m : null;
     }
 
     /// <summary>Los mismos ajustes con otra distribución para ese número de ventanas.</summary>
@@ -110,6 +114,12 @@ public sealed record Ajustes
         3 => this with { ModoCon3 = m },
         _ => this with { Modo = m },
     };
+
+    /// <summary>
+    /// Los mismos ajustes con otra distribución general (ajustes, bandeja o atajo). Se olvida lo elegido para menos ventanas:
+    /// lo último que se elige vale para todos los grupos, cada uno con su versión.
+    /// </summary>
+    public Ajustes ConModoGeneral(Modo m) => this with { Modo = m, ModoCon1 = null, ModoCon2 = null, ModoCon3 = null };
 
     /// <summary>Formar los grupos solo al ver una ventana en el centro con las esquinas ocupadas.</summary>
     public bool Automatico { get; init; } = true;

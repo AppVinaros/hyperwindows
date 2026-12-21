@@ -200,7 +200,7 @@ internal sealed class Programa : ApplicationContext, IAplicacion
         }
         else
         {
-            Cambiar(Ajustes with { Modo = Ajustes.Siguiente(Ajustes.Modo) });
+            Cambiar(Ajustes.ConModoGeneral(Ajustes.Siguiente(Ajustes.Modo)));
         }
     }
 

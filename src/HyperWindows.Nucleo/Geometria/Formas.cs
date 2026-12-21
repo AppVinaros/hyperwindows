@@ -42,7 +42,7 @@ public static class Formas
     }
 
     /// <summary>La esquina de al lado, en la misma fila.</summary>
-    static Esquina Horizontal(Esquina e) => e switch
+    public static Esquina Horizontal(Esquina e) => e switch
     {
         Esquina.ArribaIzq => Esquina.ArribaDer,
         Esquina.ArribaDer => Esquina.ArribaIzq,
@@ -51,7 +51,7 @@ public static class Formas
     };
 
     /// <summary>La esquina de encima o de debajo, en la misma columna.</summary>
-    static Esquina Vertical(Esquina e) => e switch
+    public static Esquina Vertical(Esquina e) => e switch
     {
         Esquina.ArribaIzq => Esquina.AbajoIzq,
         Esquina.ArribaDer => Esquina.AbajoDer,

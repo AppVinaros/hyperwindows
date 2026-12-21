@@ -94,9 +94,14 @@ public sealed class Acciones(
     /// <summary>Lo que se elige en el panel vale para los grupos con ese número de ventanas, contando con la que se coloca.</summary>
     void Preferir(Sesion s, nint h, Modo modo)
     {
-        estado.Preferir(s.Miembros.Count + (s.Contiene(h) ? 0 : 1), modo);
+        int n = s.Miembros.Count + (s.Contiene(h) ? 0 : 1);
+        estado.Preferir(n, modo == s.Modo ? modo : Distribuciones.Adaptar(modo, n)); // la del grupo no la ha elegido ahora: si no vale, no se apunta
         s.Modo = estado.ModoPara(s.Miembros.Count);
     }
+
+    /// <summary>Sin grupo, el panel enseña las de cuatro ventanas: si hay menos, la elegida se adapta a las que haya.</summary>
+    void Preferir(int vecinas, Modo modo) =>
+        estado.Preferir(vecinas, vecinas < Sesion.EsquinasLlenas ? Distribuciones.Adaptar(modo, vecinas) : modo);
 
     void Preparar(nint h)
     {
@@ -131,7 +136,7 @@ public sealed class Acciones(
             }
             else
             {
-                estado.Preferir(v.Count, modo);
+                Preferir(v.Count, modo);
                 colocador.Crear(h, p, habitual, v, modo);
             }
 
@@ -149,7 +154,7 @@ public sealed class Acciones(
 
         var vecinas = vecindario.Vecinas(centro, p);
         vecinas[h] = sitio;
-        estado.Preferir(vecinas.Count, modo);
+        Preferir(vecinas.Count, modo);
         var s = colocador.Crear(centro, p, ventanas.Marco(centro), vecinas, modo);
         return s.Miembro(h)?.Esquina == esquina ? null : s;
     }
@@ -287,7 +292,7 @@ public sealed class Acciones(
 
         if (modo is { } elegido)
         {
-            estado.Preferir(vecinas.Count, elegido);
+            Preferir(vecinas.Count, elegido);
         }
 
         colocador.Crear(h, p, r, vecinas, estado.ModoPara(vecinas.Count));

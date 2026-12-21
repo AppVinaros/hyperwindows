@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace HyperWindows.Nucleo.Configuracion;
@@ -61,6 +62,9 @@ public interface IAlmacenAjustes
 /// <summary>Ajustes en un archivo JSON, compatible con el de las versiones anteriores.</summary>
 public sealed class AlmacenAjustes : IAlmacenAjustes
 {
+    // Con esta marca, «EnL» en ModoCon1..3 es una elección. Sin ella (hasta la 1.4) se guardaba aunque nadie la hubiera elegido.
+    const string MarcaElegidas = "FormasElegidas";
+
     readonly IArchivos archivos;
     readonly string ruta;
     readonly JsonSerializerOptions json;
@@ -77,7 +81,9 @@ public sealed class AlmacenAjustes : IAlmacenAjustes
     {
         try
         {
-            return JsonSerializer.Deserialize<Ajustes>(archivos.Leer(ruta), json) ?? new Ajustes();
+            var nodo = JsonNode.Parse(archivos.Leer(ruta));
+            QuitarNoElegidas(nodo as JsonObject);
+            return nodo.Deserialize<Ajustes>(json) ?? new Ajustes();
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -91,13 +97,31 @@ public sealed class AlmacenAjustes : IAlmacenAjustes
         string nuevo = ruta + ".nuevo";
         try
         {
-            archivos.Escribir(nuevo, JsonSerializer.Serialize(ajustes, json));
+            var nodo = JsonSerializer.SerializeToNode(ajustes, json)!.AsObject();
+            nodo[MarcaElegidas] = true;
+            archivos.Escribir(nuevo, nodo.ToJsonString(json));
             archivos.Reemplazar(nuevo, ruta); // un corte a mitad no deja el archivo a medias
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return false;
+        }
+    }
+
+    static void QuitarNoElegidas(JsonObject? o)
+    {
+        if (o == null || o.ContainsKey(MarcaElegidas))
+        {
+            return;
+        }
+
+        foreach (var n in new[] { nameof(Ajustes.ModoCon1), nameof(Ajustes.ModoCon2), nameof(Ajustes.ModoCon3) })
+        {
+            if (o[n]?.ToString() == nameof(Geometria.Modo.EnL))
+            {
+                o.Remove(n);
+            }
         }
     }
 

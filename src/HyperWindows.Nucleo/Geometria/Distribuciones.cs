@@ -5,7 +5,7 @@ public static class Distribuciones
 {
     static readonly Modo[] Con1 = [Modo.EnL, Modo.AlLado];
     static readonly Modo[] Con2 = [Modo.EnL, Modo.EnLGirada, Modo.Columnas, Modo.Filas];
-    static readonly Modo[] Con3 = [Modo.EnL, Modo.EnLGirada, Modo.Columnas, Modo.Abanico];
+    static readonly Modo[] Con3 = [Modo.EnL, Modo.EnLGirada, Modo.Columnas, Modo.Filas, Modo.Abanico];
     static readonly Modo[] Con4 = [Modo.EnL, Modo.Molinete, Modo.Columnas, Modo.Filas];
 
     /// <summary>Las distribuciones con cuatro ventanas o más, que son las de los ajustes y el menú de la bandeja.</summary>
@@ -22,6 +22,20 @@ public static class Distribuciones
 
     /// <summary>¿Vale esa distribución con ese número de ventanas?</summary>
     public static bool Valida(Modo m, int vecinas) => Para(vecinas).Contains(m);
+
+    /// <summary>
+    /// La distribución elegida, llevada a un grupo con <paramref name="vecinas"/> ventanas (de una a tres): la misma si vale;
+    /// si no, la más parecida. Si la central no tapaba a nadie, sigue sin tapar a nadie.
+    /// </summary>
+    public static Modo Adaptar(Modo m, int vecinas)
+    {
+        if (Valida(m, vecinas) || Recorta(m))
+        {
+            return Valida(m, vecinas) ? m : Modo.EnL;
+        }
+
+        return vecinas <= 1 ? Modo.AlLado : Modo.Columnas;
+    }
 
     /// <summary>Nombre corto, que depende de cuántas ventanas haya: «En L» con dos es «Lado a lado».</summary>
     public static string Nombre(Modo m, int vecinas = 4) => (m, Math.Clamp(vecinas, 1, 4)) switch

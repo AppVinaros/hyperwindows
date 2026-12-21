@@ -38,6 +38,14 @@ public static class MensajesPagina
         return JsonSerializer.Serialize(new MensajeMarco("marco", m.Ancho, m.Alto, m.Texto, m.Atributos, m.CursorX, m.CursorY, m.CursorVisible, foco), Json);
     }
 
+    /// <summary>El botón izquierdo sobre el espejo, en píxeles de su ventana. <paramref name="clics"/>: 2 si es doble clic.</summary>
+    public static string Raton(EventoRaton evento, int x, int y, int clics = 1) =>
+        JsonSerializer.Serialize(new MensajeRaton("raton", evento.ToString().ToLowerInvariant(), x, y, clics), Json);
+
+    sealed record MensajeRaton(
+        [property: JsonPropertyName("t")] string Tipo, [property: JsonPropertyName("e")] string Evento,
+        [property: JsonPropertyName("x")] int X, [property: JsonPropertyName("y")] int Y, [property: JsonPropertyName("n")] int Clics);
+
     sealed record MensajeCorte([property: JsonPropertyName("t")] string Tipo, [property: JsonPropertyName("r")] Corte? Corte);
 
     sealed record MensajeTexto([property: JsonPropertyName("t")] string Tipo, [property: JsonPropertyName("s")] string Texto);
@@ -47,6 +55,19 @@ public static class MensajesPagina
         [property: JsonPropertyName("s")] string Texto, [property: JsonPropertyName("a")] IReadOnlyList<int> Atributos,
         [property: JsonPropertyName("cx")] int CursorX, [property: JsonPropertyName("cy")] int CursorY,
         [property: JsonPropertyName("cv")] bool CursorVisible, [property: JsonPropertyName("foco")] bool Foco);
+}
+
+/// <summary>Qué hace el botón izquierdo sobre el espejo.</summary>
+public enum EventoRaton
+{
+    /// <summary>Se pulsa.</summary>
+    Abajo,
+
+    /// <summary>Se mueve con el botón pulsado.</summary>
+    Mueve,
+
+    /// <summary>Se suelta.</summary>
+    Arriba,
 }
 
 /// <summary>Qué pide la página de la terminal.</summary>

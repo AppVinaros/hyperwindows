@@ -24,7 +24,7 @@ public class DistribucionesPruebas
         Assert.Equal([Modo.EnL, Modo.AlLado], Distribuciones.Para(1));
         Assert.Equal([Modo.EnL, Modo.AlLado], Distribuciones.Para(0));
         Assert.Equal([Modo.EnL, Modo.EnLGirada, Modo.Columnas, Modo.Filas], Distribuciones.Para(2));
-        Assert.Equal([Modo.EnL, Modo.EnLGirada, Modo.Columnas, Modo.Abanico], Distribuciones.Para(3));
+        Assert.Equal([Modo.EnL, Modo.EnLGirada, Modo.Columnas, Modo.Filas, Modo.Abanico], Distribuciones.Para(3));
         Assert.Equal([Modo.EnL, Modo.Molinete, Modo.Columnas, Modo.Filas], Distribuciones.Para(4));
         Assert.Equal(Distribuciones.Para(4), Distribuciones.Para(7));
         Assert.True(Distribuciones.Valida(Modo.Abanico, 3));
@@ -137,7 +137,7 @@ public class DistribucionesPruebas
     {
         var d = new Distribucion();
         var filas = Barras.De(d, Area, Centro(Area, Habitual, Modo.Filas), Modo.Filas, default);
-        Assert.Equal([Rectangle.FromLTRB(0, 258, 1920, 258), Rectangle.FromLTRB(0, 774, 1920, 774)], filas.Select(b => b.Linea));
+        Assert.Equal([Rectangle.FromLTRB(0, 258, 1920, 258), Rectangle.FromLTRB(0, 774, 1920, 774)], filas.Where(b => b.Borde != null).Select(b => b.Linea));
 
         var abanico = Barras.De(d, Area, Centro(Area, Habitual, Modo.Abanico), Modo.Abanico, default);
         Assert.Equal([Borde.Izq, Borde.Der, Borde.Arriba], abanico.Select(b => b.Borde!.Value));
@@ -189,7 +189,7 @@ public class DistribucionesPruebas
         Assert.Equal(Modo.AlLado, e.ModoPara(1));
         Assert.Equal(Modo.Filas, e.Modo);
         Assert.Equal(Modo.Filas, e.ModoPara(4));
-        Assert.Equal([new Preferencia(2, Modo.Filas), new Preferencia(1, Modo.AlLado), new Preferencia(4, Modo.Filas)], avisos);
+        Assert.Equal([new Preferencia(2, Modo.Filas), new Preferencia(4, Modo.Filas)], avisos); // con una ya salía al lado, siguiendo a las filas
 
         e.Modo = Modo.Abanico; // a mano y no vale con cuatro: en L
         Assert.Equal(Modo.EnL, e.ModoPara(4));
@@ -203,7 +203,8 @@ public class DistribucionesPruebas
         Assert.Equal(Modo.AlLado, a.ModoCon(0));
         Assert.Equal(Modo.Abanico, a.ModoCon(3));
         Assert.Equal(Modo.Filas, a.ModoCon(6));
-        Assert.Equal(Modo.EnL, new Ajustes { ModoCon2 = Modo.Molinete }.ModoCon(2)); // no vale con dos
+        Assert.Null(new Ajustes { ModoCon2 = Modo.Molinete }.ModoCon(2)); // no vale con dos
+        Assert.Null(new Ajustes().ModoCon(3)); // sin elegir
     }
 
     static void Cerrar(Banco b, nint h)

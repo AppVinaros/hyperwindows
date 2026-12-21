@@ -19,7 +19,7 @@ public sealed class EstadoGrupos
     /// <summary>Distribución de los grupos con cuatro ventanas alrededor o más.</summary>
     public Modo Modo { get; set; } = Modo.EnL;
 
-    /// <summary>La distribución para un grupo con <paramref name="vecinas"/> ventanas alrededor: la que eligió el usuario para ese número, o en L.</summary>
+    /// <summary>La distribución para un grupo con <paramref name="vecinas"/> ventanas alrededor: la que eligió el usuario para ese número o, si no eligió, la de una ventana más, adaptada.</summary>
     public Modo ModoPara(int vecinas)
     {
         if (vecinas >= Sesion.EsquinasLlenas)
@@ -27,7 +27,8 @@ public sealed class EstadoGrupos
             return Distribuciones.Valida(Modo, vecinas) ? Modo : Modo.EnL;
         }
 
-        return preferidas.TryGetValue(Math.Max(vecinas, 1), out var m) ? m : Modo.EnL;
+        int n = Math.Max(vecinas, 1);
+        return preferidas.TryGetValue(n, out var m) ? m : Distribuciones.Adaptar(ModoPara(n + 1), n);
     }
 
     /// <summary>Recuerda la distribución elegida para ese número de ventanas. Una que no vale con ese número no se apunta.</summary>
@@ -39,22 +40,31 @@ public sealed class EstadoGrupos
             return false;
         }
 
-        bool cambia = ModoPara(vecinas) != m;
-        if (vecinas >= Sesion.EsquinasLlenas)
+        if (ModoPara(vecinas) != m)
         {
-            Modo = m;
-        }
-        else
-        {
-            preferidas[Math.Max(vecinas, 1)] = m;
-        }
-
-        if (cambia)
-        {
+            Fijar(vecinas, m);
             Preferido?.Invoke(this, new Preferencia(Math.Clamp(vecinas, 1, Sesion.EsquinasLlenas), m));
         }
 
         return true;
+    }
+
+    /// <summary>Pone la distribución guardada para ese número de ventanas, sin avisar. Null (o una que no vale): la de una ventana más, adaptada.</summary>
+    public void Fijar(int vecinas, Modo? m)
+    {
+        var elegida = m is { } x && Distribuciones.Valida(x, vecinas) ? m : null;
+        if (vecinas >= Sesion.EsquinasLlenas)
+        {
+            Modo = elegida ?? Modo.EnL;
+        }
+        else if (elegida is { } modo)
+        {
+            preferidas[Math.Max(vecinas, 1)] = modo;
+        }
+        else
+        {
+            preferidas.Remove(Math.Max(vecinas, 1));
+        }
     }
 
     /// <summary>Un grupo por monitor, como mucho.</summary>

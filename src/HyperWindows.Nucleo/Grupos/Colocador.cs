@@ -48,6 +48,7 @@ public sealed class Colocador(
     void Ajustar(Sesion s)
     {
         s.Modo = estado.ModoPara(s.Miembros.Count);
+        Repartir(s);
         if (Distribuciones.Puestos(s.Modo) is not { } puestos || s.Miembros.Count != puestos.Count || s.Ocupadas.SetEquals(puestos))
         {
             return;
@@ -59,6 +60,29 @@ public sealed class Colocador(
         {
             deIzquierdaADerecha[i].Esquina = puestos[i];
         }
+    }
+
+    /// <summary>
+    /// En columnas y en filas, si han quedado todas al mismo lado de la central, una pasa al otro para que no quede vacío.
+    /// Se mueve la de abajo (o la de la derecha), pero mejor no la activa: es la que el usuario acaba de colocar.
+    /// </summary>
+    void Repartir(Sesion s)
+    {
+        bool columnas = s.Modo == Modo.Columnas;
+        if ((!columnas && s.Modo != Modo.Filas) || s.Miembros.Count < 2)
+        {
+            return;
+        }
+
+        Func<Esquina, bool> lado = columnas ? Rectangulos.EsDerecha : Rectangulos.EsAbajo, puesto = columnas ? Rectangulos.EsAbajo : Rectangulos.EsDerecha;
+        if (s.Miembros.DistinctBy(m => lado(m.Esquina)).Count() > 1)
+        {
+            return;
+        }
+
+        var activa = ventanas.Activa();
+        var otra = s.Miembros.OrderBy(m => m.Ventana == activa).ThenByDescending(m => puesto(m.Esquina)).First();
+        otra.Esquina = columnas ? Formas.Horizontal(otra.Esquina) : Formas.Vertical(otra.Esquina);
     }
 
     void ColocarEsquina(Sesion s, Esquina esquina, List<Miembro> l, Rectangle area, Rectangle centro, Dictionary<Esquina, Rectangle>? sitios)

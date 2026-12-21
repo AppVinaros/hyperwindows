@@ -194,7 +194,7 @@
               </StackPanel>
             </RadioButton>
           </UniformGrid>
-          <TextBlock Style="{StaticResource Nota}" Margin="0,12,0,0" TextWrapping="Wrap" Text="Esto es con cuatro ventanas alrededor. Con menos, cada número tiene sus propias formas: elígelas en el botón de maximizar de la central y se recuerdan."/>
+          <TextBlock Style="{StaticResource Nota}" Margin="0,12,0,0" TextWrapping="Wrap" Text="Con menos de cuatro ventanas alrededor, la que elijas se adapta a las que haya. Si prefieres otra forma para un número concreto, elígela en el botón de maximizar de la central y se recuerda."/>
 
           <TextBlock Text="Comportamiento" Style="{StaticResource Grupo}"/>
           <CheckBox x:Name="automatico" Style="{StaticResource Interruptor}" Content="Adaptar las ventanas solas" Tag="Cuando hay una en cada esquina y pones otra en el centro."/>

@@ -96,7 +96,9 @@ internal sealed class VentanasWin32(Procesos procesos, FiltroVentanas filtro) : 
 
     public void Fijar(nint h)
     {
-        if (fijadas.Add(h))
+        // Se mira la ventana y no solo la lista: si otro programa le ha quitado el «siempre encima», la central
+        // seguiría apuntada como fijada y se quedaría detrás de sus vecinas hasta sacarla del grupo.
+        if (fijadas.Add(h) | !Win32.SiempreEncima(h))
         {
             Win32.SetWindowPos(h, Win32.Encima, 0, 0, 0, 0, Win32.SoloOrden(h));
         }

@@ -61,13 +61,7 @@ function leer(f) {
 }
 const envuelta = f => !!term.buffer.active.getLine(f)?.isWrapped;
 
-const antes = (a, b) => a.f < b.f || (a.f === b.f && a.c < b.c);
-const orden = () => antes(sel.b, sel.a) ? [sel.b, sel.a] : [sel.a, sel.b];
-function elegida(c) {
-  if (!sel || !sel.b) return false;
-  const [x, y] = orden();
-  return !antes(c, x) && !antes(y, c);
-}
+const elegida = c => Seleccion.elegida(sel, c);
 
 function dibujar() {
   pendiente = false;
@@ -112,11 +106,8 @@ term.onTitleChange(s => enviar({ t: 'titulo', s }));
 term.buffer.onBufferChange(() => { arriba = sel = null; redimensionar(); });
 
 function copiar() {
-  let s = '';
-  if (sel && sel.b) {
-    const [x, y] = orden();
-    s = Flujo.parrafos(leer, envuelta, x.f, y.f, term.cols, !!corte).map(p => p.cs.filter(elegida).map(c => c.t).join('').trimEnd()).join('\r\n');
-  }
+  const e = Seleccion.extremos(sel);
+  const s = e ? Seleccion.texto(Flujo.parrafos(leer, envuelta, e[0].f, e[1].f, term.cols, !!corte), sel) : '';
   if (s) enviar({ t: 'copiar', s });
   sel = null;
   pedir();
@@ -135,14 +126,7 @@ term.attachCustomKeyEventHandler(e => {
 });
 
 // ---- ratón
-function celda(e) {
-  if (!mapa.length) return null;
-  const v = Math.floor((e.clientY - margenY) / ch), x = (e.clientX - MARGEN) / cw;
-  const r = mapa.findLast(q => q.v <= v) || mapa[0];
-  let w = r.a;
-  for (const c of r.cs) { if (x < w + c.w) return c; w += c.w; }
-  return r.cs.at(-1) || { f: r.p.f, c: 0 };
-}
+const celda = e => Seleccion.celda(mapa, Math.floor((e.clientY - margenY) / ch), (e.clientX - MARGEN) / cw);
 function ratonApp(e, boton, fin) {
   if (term.modes.mouseTrackingMode === 'none' || !alterna() || e.shiftKey) return false;
   const q = rect || rectangulo(), x = Math.floor((e.clientX - MARGEN) / cw) - q.a + 1, y = Math.floor((e.clientY - margenY) / ch) - q.v + 1;
@@ -169,14 +153,8 @@ vista.addEventListener('mousedown', e => {
   const c = celda(e);
   sel = c && { a: c, b: null };
   arrastrando = !!c;
-  const r = e.detail === 2 && mapa.find(q => q.cs.includes(c));
-  if (r && !c.b) { // doble clic: palabra
-    let i = r.cs.indexOf(c), j = i;
-    while (i > 0 && !r.cs[i - 1].b) i--;
-    while (j < r.cs.length - 1 && !r.cs[j + 1].b) j++;
-    sel = { a: r.cs[i], b: r.cs[j] };
-    arrastrando = false;
-  }
+  const p = e.detail === 2 && Seleccion.palabra(mapa, c);
+  if (p) { sel = p; arrastrando = false; } // doble clic: palabra
   pedir();
 });
 addEventListener('mousemove', e => {

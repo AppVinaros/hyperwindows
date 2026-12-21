@@ -137,14 +137,12 @@ public sealed class Motor : IControlMotor, IDisposable
     }
 
     /// <inheritdoc/>
-    public void Preferir(int vecinas, Modo m)
+    public void Preferir(int vecinas, Modo? m)
     {
-        if (p.Estado.ModoPara(vecinas) == m || !p.Estado.Preferir(vecinas, m))
-        {
-            return;
-        }
+        p.Estado.Fijar(vecinas, m);
 
-        foreach (var s in p.Estado.Sesiones.Where(s => s.Miembros.Count == vecinas).ToList())
+        // También los que tienen menos, si siguen a esta.
+        foreach (var s in p.Estado.Sesiones.Where(s => s.Modo != p.Estado.ModoPara(s.Miembros.Count)).ToList())
         {
             p.Colocador.Colocar(s);
         }

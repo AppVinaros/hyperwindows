@@ -113,7 +113,8 @@ public static class Rectangulos
 
     static Rectangle AlLado(Rectangle area, Rectangle libre, bool otraALaIzquierda)
     {
-        int ancho = Math.Min(libre.Width, area.Width);
+        // Por mucho que se estire, a la otra le queda sitio (un cuarto en los dibujos pequeños).
+        int ancho = Math.Min(libre.Width, area.Width - Math.Min(Distribucion.AnchoMin, area.Width / 4));
         return new Rectangle(otraALaIzquierda ? area.Right - ancho : area.Left, area.Y, ancho, area.Height);
     }
 

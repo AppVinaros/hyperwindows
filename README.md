@@ -14,13 +14,15 @@ Coloca una ventana en cada esquina y otra en el centro: se adaptan solas. A part
 
 ### Menos de cuatro ventanas
 
-Cada número de ventanas alrededor de la central tiene sus propias formas. Al pasar el ratón por el botón de maximizar de la central, el panel enseña solo las que encajan con su grupo. La que elijas se recuerda para la próxima vez que haya ese número, y si cierras una ventana el grupo cambia solo a la forma de los que quedan.
+Cada número de ventanas alrededor de la central tiene sus propias formas. Al pasar el ratón por el botón de maximizar de la central, el panel enseña solo las que encajan con su grupo. La que elijas se recuerda para la próxima vez que haya ese número.
+
+Si no has elegido ninguna para ese número, se usa la distribución que tengas puesta, adaptada a las ventanas que haya: en columnas y en filas, las que quedan se reparten a los dos lados de la central; el molinete pasa a columnas; y con una sola ventana, las dos quedan una al lado de la otra. Al cambiar la distribución en los ajustes, en la bandeja o con el atajo, cambian todos los grupos, tengan las ventanas que tengan.
 
 | Alrededor | Formas |
 | --- | --- |
 | 1 | Detrás, a pantalla entera; o al lado, con la central pegada al otro lado |
 | 2 | Lado a lado o arriba y abajo, en L; tres columnas; tres filas |
-| 3 | Una fila entera o una columna entera, en L; columnas; abanico (izquierda, arriba y derecha) |
+| 3 | Una fila entera o una columna entera, en L; columnas; filas; abanico (izquierda, arriba y derecha) |
 | 4 | En L, molinete, columnas y filas |
 
 Las líneas que quedarían dentro de una sola ventana desaparecen.
@@ -49,7 +51,8 @@ Acerca el ratón a la línea que separa dos ventanas del grupo y aparece una bar
 
 - En los bordes de la ventana central, la barra le cambia el tamaño. En molinete y columnas se puede coger en cualquier punto de la línea, no solo junto a la central.
 - En L, la cruz donde se juntan las cuatro ventanas se puede llevar a otro sitio, por encima, por debajo o a los lados de la central.
-- En columnas, cada columna se puede partir a la altura que quieras.
+- En columnas, cada columna se puede partir a la altura que quieras; en filas, cada fila por donde quieras.
+- También puedes estirar cualquier ventana del grupo por su borde: al soltarla, la línea que toca se va con ella y las demás se adaptan.
 
 Doble clic en una línea entre ventanas para devolverla a su sitio. Lo que muevas se mantiene aunque muevas la central.
 

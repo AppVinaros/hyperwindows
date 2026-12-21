@@ -18,6 +18,9 @@ public sealed class Miembro
 
     /// <summary>Dónde quedó tras colocarla. Si cambia, la ha movido el usuario.</summary>
     public Rectangle Esperado { get; set; }
+
+    /// <summary>¿Estaba ya acoplada por Windows en su sitio? Entonces, que siga acoplada al estirarla no dice nada (ver <see cref="Revisor"/>).</summary>
+    public bool YaAcoplada { get; set; }
 }
 
 /// <summary>Un grupo: la ventana central de un monitor y las que la rodean.</summary>
@@ -40,6 +43,9 @@ public sealed class Sesion
 
     /// <summary>Dónde quedó la central tras colocarla. Vacío: el grupo se acaba de crear.</summary>
     public Rectangle EsperadoCentro { get; set; }
+
+    /// <summary>¿Estaba ya la central acoplada por Windows en su sitio?</summary>
+    public bool CentroYaAcoplado { get; set; }
 
     /// <summary>Las ventanas de alrededor.</summary>
     public IList<Miembro> Miembros { get; } = new List<Miembro>();

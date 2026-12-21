@@ -94,6 +94,14 @@ public class MensajesPruebas
     }
 
     [Fact]
+    public void Raton_con_evento_posicion_y_clics()
+    {
+        Assert.Equal("""{"t":"raton","e":"abajo","x":10,"y":20,"n":2}""", MensajesPagina.Raton(EventoRaton.Abajo, 10, 20, 2));
+        Assert.Equal("""{"t":"raton","e":"mueve","x":1,"y":2,"n":1}""", MensajesPagina.Raton(EventoRaton.Mueve, 1, 2));
+        Assert.Equal("""{"t":"raton","e":"arriba","x":0,"y":0,"n":1}""", MensajesPagina.Raton(EventoRaton.Arriba, 0, 0));
+    }
+
+    [Fact]
     public void Marco_con_todos_los_campos()
     {
         var json = MensajesPagina.Marco(new MarcoConsola(2, 1, "ab", [7, 7], 1, 0, true), true);

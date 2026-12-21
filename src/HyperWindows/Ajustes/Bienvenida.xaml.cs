@@ -27,7 +27,7 @@ internal sealed partial class Bienvenida : Window
         foreach (var (b, m) in new[] { (enL, Modo.EnL), (molinete, Modo.Molinete), (columnas, Modo.Columnas) })
         {
             b.IsChecked = p.Ajustes.Modo == m;
-            b.Checked += (_, _) => { demo.Escenario.Modo = m; app.Cambiar(app.Ajustes with { Modo = m }); };
+            b.Checked += (_, _) => { demo.Escenario.Modo = m; app.Cambiar(app.Ajustes.ConModoGeneral(m)); };
         }
         inicio.IsChecked = app.Arranque.Activo;
         inicio.Click += (_, _) =>

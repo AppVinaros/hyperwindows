@@ -141,6 +141,34 @@ internal static class Win32
     [DllImport("user32.dll")]
     internal static extern bool AllowSetForegroundWindow(int pid);
 
+    [DllImport("user32.dll")]
+    static extern bool AttachThreadInput(uint de, uint a, bool unir);
+
+    [DllImport("kernel32.dll")]
+    static extern uint GetCurrentThreadId();
+
+    /// <summary>
+    /// Activa la ventana aunque Windows no deje a este proceso cambiar el primer plano (el clic que lo pide no le ha llegado a nadie):
+    /// se une un momento a la cola de entrada de la que está delante, que sí puede.
+    /// </summary>
+    internal static void TraerAlFrente(nint h)
+    {
+        nint delante = GetForegroundWindow();
+        if (delante == h || SetForegroundWindow(h))
+        {
+            return;
+        }
+
+        uint suyo = GetWindowThreadProcessId(delante, out _), mio = GetCurrentThreadId();
+        if (suyo == 0 || !AttachThreadInput(mio, suyo, true))
+        {
+            return;
+        }
+
+        SetForegroundWindow(h);
+        AttachThreadInput(mio, suyo, false);
+    }
+
     [DllImport("gdi32.dll")]
     internal static extern nint CreateRectRgn(int a, int b, int c, int d);
 

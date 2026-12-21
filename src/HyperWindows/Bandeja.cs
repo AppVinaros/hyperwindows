@@ -46,7 +46,7 @@ internal sealed class Bandeja : IAvisos, IDisposable
         menu.Items.Add(new ToolStripSeparator());
         foreach (var m in DibujoDistribucion.Modos)
         {
-            menu.Items.Add(modos[m] = new ToolStripMenuItem(DibujoDistribucion.Nombre(m), null, (_, _) => a.Cambiar(ajustes with { Modo = m })));
+            menu.Items.Add(modos[m] = new ToolStripMenuItem(DibujoDistribucion.Nombre(m), null, (_, _) => a.Cambiar(ajustes.ConModoGeneral(m))));
         }
 
         menu.Items.Add(new ToolStripSeparator());

@@ -189,7 +189,10 @@ internal static class ConsolaAjena
     }
 }
 
-/// <summary>Capa sobre una Windows Terminal en L: copia su texto y lo recoloca alrededor del corte. No recibe ratón ni teclado.</summary>
+/// <summary>
+/// Capa sobre una Windows Terminal en L: copia su texto y lo recoloca alrededor del corte. No recibe el teclado, y del ratón
+/// solo el botón izquierdo (lo retiene <see cref="RatonEspejo"/>), para elegir el texto tal como se ve.
+/// </summary>
 internal sealed class Espejo : FormaFlotante
 {
     const double Suficiente = 0.5;
@@ -202,6 +205,7 @@ internal sealed class Espejo : FormaFlotante
     readonly WebView2 web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(12, 12, 12) };
     readonly Temporizador reloj = new() { Interval = 40 };
     readonly object cerrojo = new();
+    readonly RatonEspejo raton;
 
     // Lo que averigua el hilo de fondo: dónde está el texto dentro de la ventana y qué consola es.
     Rectangle zona; // relativa a la ventana
@@ -220,6 +224,7 @@ internal sealed class Espejo : FormaFlotante
         Controls.Add(web);
         Load += async (_, _) => await Empezar().ConfigureAwait(true);
         reloj.Tick += (_, _) => Tic();
+        raton = new RatonEspejo(SobreTexto, (e, p, n) => BeginInvoke(() => AlRaton(e, p, n)));
         FormClosed += (_, _) =>
         {
             cerrando = true;
@@ -238,7 +243,7 @@ internal sealed class Espejo : FormaFlotante
         try
         {
             await Pagina.Preparar(web, "espejo.html").ConfigureAwait(true);
-            web.CoreWebView2.WebMessageReceived += (_, _) => (lista, ultimo, corteEnviado) = (true, null, "");
+            web.CoreWebView2.WebMessageReceived += (_, e) => Recibir(PeticionPagina.Leer(e.WebMessageAsJson));
             new Thread(Buscar) { IsBackground = true }.Start();
             reloj.Start();
         }
@@ -249,6 +254,38 @@ internal sealed class Espejo : FormaFlotante
     }
 
     void Enviar(string json) => web.CoreWebView2?.PostWebMessageAsJson(json);
+
+    /// <summary>La página avisa de que está lista (al cargar o recargar: hay que mandarle todo) o pide copiar lo elegido.</summary>
+    void Recibir(PeticionPagina p)
+    {
+        if (p.Tipo != TipoPeticion.Copiar)
+        {
+            (lista, ultimo, corteEnviado) = (true, null, "");
+            return;
+        }
+
+        try
+        {
+            Clipboard.SetText(p.Texto);
+        }
+        catch (Exception e) when (e is ExternalException or ArgumentException)
+        {
+            // Portapapeles ocupado por otro programa o texto vacío.
+        }
+    }
+
+    /// <summary>¿El punto cae sobre el texto que enseña el espejo? No, si delante hay otra ventana (la central, un menú…).</summary>
+    bool SobreTexto(Point p) => Left > -30000 && Bounds.Contains(p) && Win32.RaizEn(p) == objetivo;
+
+    void AlRaton(EventoRaton e, Point p, int clics)
+    {
+        if (e == EventoRaton.Abajo)
+        {
+            Win32.TraerAlFrente(objetivo); // el clic no le ha llegado: para escribir en ella, hay que activarla
+        }
+
+        Enviar(MensajesPagina.Raton(e, p.X - Left, p.Y - Top, clics));
+    }
 
     /// <summary>Hilo de fondo: compara lo que enseña la ventana con cada consola hasta dar con la suya. Se repite por si cambias de pestaña.</summary>
     void Buscar()
@@ -471,6 +508,7 @@ internal sealed class Espejo : FormaFlotante
     {
         if (disposing)
         {
+            raton.Dispose();
             reloj.Dispose();
             web.Dispose();
         }

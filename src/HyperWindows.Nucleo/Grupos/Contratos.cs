@@ -115,8 +115,8 @@ public interface IControlMotor
     /// <summary>Cambia la distribución de todos los grupos.</summary>
     void CambiarModo(Modo m);
 
-    /// <summary>Cambia la distribución de los grupos con ese número de ventanas alrededor (menos de cuatro).</summary>
-    void Preferir(int vecinas, Modo m);
+    /// <summary>Cambia la distribución de los grupos con ese número de ventanas alrededor (menos de cuatro). Null: la de los que tienen una más, adaptada.</summary>
+    void Preferir(int vecinas, Modo? m);
 
     /// <summary>Suelta todo y vuelve a empezar con los ajustes de ahora.</summary>
     void Reiniciar();

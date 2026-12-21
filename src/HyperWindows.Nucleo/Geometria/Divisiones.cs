@@ -16,14 +16,20 @@ public enum Divisor
 
     /// <summary>En columnas: la línea que parte la columna de la derecha.</summary>
     MedioDer,
+
+    /// <summary>En filas: la línea que parte la fila de arriba.</summary>
+    MedioArriba,
+
+    /// <summary>En filas: la línea que parte la fila de abajo.</summary>
+    MedioAbajo,
 }
 
 /// <summary>
 /// Dónde ha dejado el usuario las líneas entre vecinas. Null: donde las pone el programa.
 /// Se guardan en proporción, para que sigan en su sitio si la central se mueve o cambia de tamaño:
-/// las del cruce respecto a la central (0 su borde izquierdo o de arriba, 1 el otro) y las de columnas respecto a la pantalla.
+/// las del cruce respecto a la central (0 su borde izquierdo o de arriba, 1 el otro) y las de columnas y filas respecto a la pantalla.
 /// </summary>
-public readonly record struct Divisiones(double? CruceX, double? CruceY, double? MedioIzq, double? MedioDer)
+public readonly record struct Divisiones(double? CruceX, double? CruceY, double? MedioIzq, double? MedioDer, double? MedioArriba = null, double? MedioAbajo = null)
 {
     /// <summary>Lleva la línea <paramref name="d"/> a la coordenada <paramref name="posicion"/> (x si es vertical, y si es horizontal).</summary>
     public Divisiones Con(Divisor d, int posicion, Rectangle area, Rectangle centro) => d switch
@@ -31,7 +37,9 @@ public readonly record struct Divisiones(double? CruceX, double? CruceY, double?
         Divisor.CruceX => this with { CruceX = Fraccion(posicion, centro.Left, centro.Width) },
         Divisor.CruceY => this with { CruceY = Fraccion(posicion, centro.Top, centro.Height) },
         Divisor.MedioIzq => this with { MedioIzq = Fraccion(posicion, area.Top, area.Height) },
-        _ => this with { MedioDer = Fraccion(posicion, area.Top, area.Height) },
+        Divisor.MedioDer => this with { MedioDer = Fraccion(posicion, area.Top, area.Height) },
+        Divisor.MedioArriba => this with { MedioArriba = Fraccion(posicion, area.Left, area.Width) },
+        _ => this with { MedioAbajo = Fraccion(posicion, area.Left, area.Width) },
     };
 
     /// <summary>Devuelve la línea <paramref name="d"/> a donde la pone el programa.</summary>
@@ -40,7 +48,9 @@ public readonly record struct Divisiones(double? CruceX, double? CruceY, double?
         Divisor.CruceX => this with { CruceX = null },
         Divisor.CruceY => this with { CruceY = null },
         Divisor.MedioIzq => this with { MedioIzq = null },
-        _ => this with { MedioDer = null },
+        Divisor.MedioDer => this with { MedioDer = null },
+        Divisor.MedioArriba => this with { MedioArriba = null },
+        _ => this with { MedioAbajo = null },
     };
 
     static double Fraccion(int posicion, int inicio, int largo) =>
@@ -75,7 +85,7 @@ public static class Barras
     /// <param name="centro">Rectángulo de la central.</param>
     /// <param name="modo">Modo del grupo.</param>
     /// <param name="div">Líneas que el usuario ha movido.</param>
-    /// <param name="ocupadas">Esquinas con ventana. En L, una línea que cae dentro de una sola ventana no se ofrece. Null: las cuatro.</param>
+    /// <param name="ocupadas">Esquinas con ventana. Una línea que cae dentro de una sola ventana no se ofrece. Null: las cuatro.</param>
     public static IReadOnlyList<Barra> De(Distribucion d, Rectangle area, Rectangle centro, Modo modo, Divisiones div, IReadOnlySet<Esquina>? ocupadas = null)
     {
         var todas = ocupadas ?? new HashSet<Esquina>();
@@ -86,7 +96,11 @@ public static class Barras
         }
         else if (modo == Modo.Columnas)
         {
-            l.AddRange(Medios(d, area, centro, div));
+            l.AddRange(Medios(d, area, centro, div, todas));
+        }
+        else if (modo == Modo.Filas)
+        {
+            l.AddRange(MediosFilas(d, area, centro, div, todas));
         }
 
         return [.. l.Where(b => b.Largo >= TramoMinimo)];
@@ -167,14 +181,25 @@ public static class Barras
 
     static IEnumerable<Barra> Si(bool hay, Barra b) => hay ? [b] : [];
 
-    /// <summary>En columnas: la línea que parte cada columna en dos.</summary>
-    static IEnumerable<Barra> Medios(Distribucion d, Rectangle a, Rectangle c, Divisiones div)
+    /// <summary>En columnas: la línea que parte cada columna en dos, si hay dos ventanas en ella.</summary>
+    static IEnumerable<Barra> Medios(Distribucion d, Rectangle a, Rectangle c, Divisiones div, IReadOnlySet<Esquina> ocupadas)
     {
         var h = d.Hueco(c);
         return
         [
-            Horizontal(Distribucion.Particion(a, div.MedioIzq), a.Left, h.Left, null, Divisor.MedioIzq),
-            Horizontal(Distribucion.Particion(a, div.MedioDer), h.Right, a.Right, null, Divisor.MedioDer),
+            .. Si(Formas.Separa(Esquina.ArribaIzq, Esquina.AbajoIzq, ocupadas, Modo.Columnas), Horizontal(Distribucion.Particion(a, div.MedioIzq), a.Left, h.Left, null, Divisor.MedioIzq)),
+            .. Si(Formas.Separa(Esquina.ArribaDer, Esquina.AbajoDer, ocupadas, Modo.Columnas), Horizontal(Distribucion.Particion(a, div.MedioDer), h.Right, a.Right, null, Divisor.MedioDer)),
+        ];
+    }
+
+    /// <summary>En filas: la línea que parte cada fila en dos, si hay dos ventanas en ella.</summary>
+    static IEnumerable<Barra> MediosFilas(Distribucion d, Rectangle a, Rectangle c, Divisiones div, IReadOnlySet<Esquina> ocupadas)
+    {
+        var h = d.Hueco(c);
+        return
+        [
+            .. Si(Formas.Separa(Esquina.ArribaIzq, Esquina.ArribaDer, ocupadas, Modo.Filas), Vertical(Distribucion.ParticionFila(a, div.MedioArriba), a.Top, h.Top, null, Divisor.MedioArriba)),
+            .. Si(Formas.Separa(Esquina.AbajoIzq, Esquina.AbajoDer, ocupadas, Modo.Filas), Vertical(Distribucion.ParticionFila(a, div.MedioAbajo), h.Bottom, a.Bottom, null, Divisor.MedioAbajo)),
         ];
     }
 }

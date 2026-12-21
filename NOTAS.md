@@ -4,6 +4,14 @@ Para Windows 11 de 64 bits.
 
 **Novedades**
 
+- Puedes estirar cualquier ventana del grupo por su borde: al soltarla, la línea que toca se va con ella y las demás se adaptan. Funciona con cualquier número de ventanas.
+- La distribución que elijas se adapta sola cuando hay menos ventanas, si no has elegido otra para ese número. Con tres alrededor, ahora también filas.
+- En filas, cada fila se puede partir por donde quieras.
+- En las Windows Terminal cortadas se puede seleccionar el texto con el ratón tal como se ve: al soltar se copia, y con doble clic se elige una palabra.
+- Corregido: con los grupos de Windows activados, estirar una ventana la devolvía a su tamaño, la sacaba del grupo o deshacía el grupo.
+
+**Desde la 1.5.0**
+
 - Formas según cuántas ventanas haya alrededor de la central. Con una: detrás o al lado. Con dos: lado a lado, arriba y abajo, tres columnas o tres filas. Con tres: una fila entera, una columna entera, columnas o abanico. Con cuatro, además de en L, molinete y columnas, ahora también filas.
 - Al pasar el ratón por el botón de maximizar de la central aparece, como en Windows, un panel con las formas que encajan con su grupo. La que elijas se recuerda para la próxima vez que haya ese número de ventanas, y si cierras una el grupo cambia solo.
 - Si se cierra una ventana del grupo, las demás se reparten su sitio en vez de dejar un hueco.

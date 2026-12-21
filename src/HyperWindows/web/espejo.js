@@ -1,8 +1,8 @@
 'use strict';
 // Copia en L de una Windows Terminal: recibe las celdas de su consola y las recoloca.
-let marco = null;
+let marco = null, sel = null, arrastrando = false;
 margenY = 8;
-const elegida = () => false;
+const elegida = c => Seleccion.elegida(sel, c);
 // Colores de la consola clásica (BGR) pasados al orden de la paleta.
 const ORDEN = [0, 4, 2, 6, 1, 5, 3, 7, 8, 12, 10, 14, 9, 13, 11, 15];
 
@@ -50,9 +50,44 @@ function dibujar() {
   pintarCursor(cur, !marco.foco, true); // la consola ajena dice siempre que el cursor está oculto: no sirve de guía
 }
 
+// ---- ratón. La terminal de debajo no se entera del botón izquierdo: lo retiene el programa y llega aquí,
+// en píxeles de la ventana, para elegir el texto tal como se ve. Al soltar se copia, como en «copiar al seleccionar».
+function raton(m) {
+  const z = devicePixelRatio, c = Seleccion.celda(mapa, Math.floor((m.y / z - margenY) / ch), (m.x / z - MARGEN) / cw);
+  if (m.e === 'abajo') {
+    const p = m.n === 2 && Seleccion.palabra(mapa, c); // doble clic: la palabra
+    sel = p || (c && { a: c, b: null });
+    arrastrando = !p && !!c;
+    if (p) copiar();
+    return;
+  }
+  if (arrastrando && c && (sel.b || c.f !== sel.a.f || c.c !== sel.a.c)) sel.b = c;
+  if (m.e === 'arriba' && arrastrando) {
+    arrastrando = false;
+    copiar();
+  }
+}
+function copiar() {
+  const e = Seleccion.extremos(sel);
+  if (!e) { sel = null; return; } // un clic sin arrastrar no elige nada
+  const s = Seleccion.texto(Flujo.parrafos(leer, () => false, e[0].f, e[1].f, marco.w, !!corte), sel);
+  if (s) chrome.webview.postMessage({ t: 'copiar', s });
+}
+// Lo elegido son filas de la consola: si su texto cambia (sale más texto y sube), ya no es lo que se eligió.
+function sigueIgual(m) {
+  const e = Seleccion.extremos(sel);
+  if (!e || arrastrando || !marco) return true;
+  const trozo = x => x.s.slice(e[0].f * x.w, (e[1].f + 1) * x.w);
+  return m.w === marco.w && trozo(m) === trozo(marco);
+}
+
 chrome.webview.addEventListener('message', e => {
   const m = e.data;
-  if (m.t === 'marco') marco = m; else if (m.t === 'corte') ponerCorte(m.r);
+  if (m.t === 'marco') {
+    if (!sigueIgual(m)) sel = null;
+    marco = m;
+  } else if (m.t === 'corte') ponerCorte(m.r);
+  else if (m.t === 'raton' && marco) raton(m);
   pedir();
 });
 addEventListener('resize', pedir);
