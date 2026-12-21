@@ -7,7 +7,8 @@ using Temporizador = System.Windows.Forms.Timer;
 namespace HyperWindows;
 
 /// <summary>
-/// Barra que aparece al acercar el ratón a una línea del grupo, como la de la pantalla partida de Windows.
+/// Barra que aparece al acercar el ratón al centro de una línea del grupo, como la de la pantalla partida de Windows.
+/// El resto de la línea se deja libre: ahí Windows estira solo esa ventana.
 /// En los bordes de la central le cambia el tamaño; en las líneas entre vecinas, las reparte de otra forma.
 /// Doble clic en una línea entre vecinas: vuelve a donde la pone el programa.
 /// </summary>
@@ -97,10 +98,8 @@ internal sealed class Tirador : FormaFlotante
     void Situar(Barra b)
     {
         int g = Math.Max(6, 8 * DeviceDpi / 96);
-        var l = b.Linea;
-        Bounds = b.Vertical
-            ? new Rectangle(l.X - (g / 2), l.Top + Punta, g, l.Height - (2 * Punta))
-            : new Rectangle(l.Left + Punta, l.Y - (g / 2), l.Width - (2 * Punta), g);
+        var l = Barras.AsaDe(b, Punta);
+        Bounds = b.Vertical ? new Rectangle(l.X - (g / 2), l.Top, g, l.Height) : new Rectangle(l.Left, l.Y - (g / 2), l.Width, g);
         Cursor = b.Vertical ? Cursors.SizeWE : Cursors.SizeNS;
     }
 

@@ -39,7 +39,7 @@ Con menos de cuatro ventanas alrededor, arrastra la nueva: se ilumina el hueco d
 
 Con el grupo completo, mantén pulsada Mayús mientras la arrastras: sustituye a la que haya en ese hueco.
 
-![Con la tecla Mayús pulsada, una ventana suelta se arrastra al hueco libre y toma forma de L](docs/mayus.gif)
+![Una ventana suelta se arrastra a la esquina de abajo a la izquierda, la que ocupaba toda la fila le deja sitio y quedan cuatro alrededor de la central](docs/anadir.gif)
 
 ### Elegir el hueco desde el botón de maximizar
 
@@ -49,9 +49,9 @@ Deja el ratón encima del botón y pulsa en el dibujo el hueco que quieras.
 
 ### Mover las líneas entre ventanas
 
-Acerca el ratón a la línea que separa dos ventanas del grupo y aparece una barra: arrástrala para repartir el sitio de otra forma, como en la pantalla partida de Windows.
+Acerca el ratón al centro de la línea que separa dos ventanas del grupo y aparece una barra: arrástrala para repartir el sitio de otra forma, como en la pantalla partida de Windows.
 
-- En los bordes de la ventana central, la barra le cambia el tamaño. En molinete y columnas se puede coger en cualquier punto de la línea, no solo junto a la central.
+- En los bordes de la ventana central, la barra le cambia el tamaño.
 - En L, la cruz donde se juntan las cuatro ventanas se puede llevar a otro sitio, por encima, por debajo o a los lados de la central.
 - En columnas, cada columna se puede partir a la altura que quieras; en filas, cada fila por donde quieras.
 
@@ -59,9 +59,9 @@ Doble clic en una línea entre ventanas para devolverla a su sitio. Lo que mueva
 
 ### Dar a una ventana la forma que quieras
 
-Estira cualquier ventana del grupo por su borde, como siempre en Windows: se queda como la dejes, las demás no se mueven y sigue en el grupo. Puede dejar un hueco o tapar a otra.
+Estira cualquier ventana del grupo por su borde, como siempre en Windows: se queda como la dejes y las que tocan ese borde se adaptan a ella. Si una ya no puede encoger más (cada aplicación tiene su tamaño mínimo), el borde se para ahí. Las demás no se mueven, así que cada una puede tener su propio tamaño. En L, estirar la central solo mueve el corte.
 
-Vuelve a su sitio al mover una línea con la barra, al hacer doble clic en ella, al cambiar de distribución o cuando entra o sale una ventana.
+Las barras del centro de las líneas mueven la distribución entera y dejan de salir en cuanto estiras una ventana. El grupo vuelve a la distribución cuando entra o sale una ventana, al elegir otra, o al soltarlo y volver a centrar la ventana con el atajo (Ctrl+Alt+C dos veces).
 
 ### Colores de las líneas
 

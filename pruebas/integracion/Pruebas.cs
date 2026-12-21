@@ -28,8 +28,7 @@ static class P {
  [DllImport("user32")] static extern bool PostMessageW(nint h,uint m,nint w,nint l);
  static long Visible(int i,Rectangle h){ var r=M(F[i]); var x=Rectangle.Intersect(r,h); return (long)r.Width*r.Height-(long)x.Width*x.Height; }
  static bool Limpias(){ for(int i=0;i<4;i++)for(int j=i+1;j<4;j++){var x=Rectangle.Intersect(M(F[i]),M(F[j])); if(x.Width>0&&x.Height>0)return false;} return true; }
- // de un sitio al siguiente nunca coinciden dos bordes: si coincidieran, sería estirarla y las demás no se moverían
- static void Esquinas(bool rect){ int n=0; foreach(var (nom,r) in new (string,Rectangle)[]{("centro",new(480,258,960,516)),("esquina arriba izq",new(0,0,960,516)),("esquina arriba der",new(960,0,960,516)),("mitad izquierda",new(0,0,960,1032)),("esquina abajo der",new(800,400,1120,632)),("esquina abajo izq",new(0,404,1115,628)),("pegada arriba",new(400,0,1000,500)),("centro otra vez",new(480,258,960,516))}){
+ static void Esquinas(bool rect){ int n=0; foreach(var (nom,r) in new (string,Rectangle)[]{("centro",new(480,258,960,516)),("esquina arriba izq",new(0,0,960,516)),("esquina arriba der",new(960,0,960,516)),("esquina abajo der",new(800,400,1120,632)),("esquina abajo izq",new(0,404,1115,628)),("mitad izquierda",new(0,0,960,1032)),("pegada arriba",new(400,0,1000,500)),("centro otra vez",new(480,258,960,516))}){
    var c=new Rectangle(A.X+r.X,A.Y+r.Y,r.Width,r.Height); Pon(F[4],c); Suelta(F[4]); Esp(1100); var h=Rectangle.Inflate(M(F[4]),8,8); Ver(nom); var v=Enumerable.Range(0,4).Select(i=>Visible(i,h)).ToList(); Foto($"Q{(rect?"R":"")}{n++}.png");
    bool encima=Enumerable.Range(0,4).Any(i=>{var x=Rectangle.Intersect(M(F[i]),h);return x.Width>0&&x.Height>0;});
    Ok($"{nom}: la central no se mueve, nadie se queda sin sitio ({string.Join(" ",v.Select(x=>x/1000+"k"))})"+(rect?" y nada tapado":""),M(F[4])==c&&Limpias()&&v.Min()>60000&&Fija(F[4])&&(!rect||!encima)); if(!rect)Ok(nom+": las que toca la central están cortadas",Enumerable.Range(0,4).All(i=>GetWindowRgnBox(F[i].Handle,out _)!=0==M(F[i]).IntersectsWith(h)||!Rectangle.Inflate(M(F[i]),-12,-12).IntersectsWith(h))); } }
@@ -44,12 +43,15 @@ static class P {
    F[4].WindowState=FormWindowState.Minimized; Esp(1100); Ok("al minimizar la central vuelven a sus esquinas",M(F[2]).Top==A.Y+A.Height/2&&M(F[1]).Height==A.Height/2); }
  // columnas elegidas y cada vez menos ventanas: la distribución se adapta y se puede estirar cualquiera
  static void Menos(){ void Quita(int i){ F[i].Hide(); Esp(1200); } Suelta(F[4]); Esp(1000); bool Alto(int i)=>M(F[i]).Top==A.Y&&M(F[i]).Bottom==A.Bottom;
-   Quita(1); Ver("con tres"); Ok("con tres siguen las columnas y la que queda sola la ocupa entera",Alto(2)&&Alto(4)&&!Alto(0)&&M(F[2]).Right==A.Right);
+   F[0].MinimumSize=F[3].MinimumSize=new(480,103); Pon(F[4],new(A.X+437,A.Y,960,A.Height)); Suelta(F[4]); Esp(1100); Ver("con el mínimo de un terminal"); // Windows Terminal no baja de 466
+  Ok("la central movida no tapa a las que no pueden encoger",M(F[4]).Left==M(F[0]).Right&&M(F[0]).Width==M(F[3]).Width&&M(F[0]).Width>437&&M(F[4]).Right==A.X+1397&&M(F[1]).Left==A.X+1397);
+  F[0].MinimumSize=F[3].MinimumSize=Size.Empty; Pon(F[4],new(A.X+480,A.Y,960,A.Height)); Suelta(F[4]); Esp(1100);
+  Quita(1); Ver("con tres"); Ok("con tres siguen las columnas y la que queda sola la ocupa entera",Alto(2)&&Alto(4)&&!Alto(0)&&M(F[2]).Right==A.Right);
    Quita(2); Ver("con dos"); Ok("con dos, una a cada lado",Alto(0)&&Alto(3)&&Alto(4)&&M(F[0]).Left==A.X&&M(F[3]).Right==A.Right);
-   var c=M(F[4]); var r=M(F[0]); Pon(F[0],new(r.X,r.Y,r.Width+120,r.Height)); Suelta(F[0]); Esp(1100); Ver("estirada"); Ok("al estirar una se queda así y las demás no se mueven",M(F[0]).Right==r.Right+120&&M(F[4])==c&&Alto(3));
-   var o3=M(F[3]); Pon(F[4],new(c.X,c.Y,c.Width-100,c.Height-200)); Suelta(F[4]); Esp(1100); Ver("central estirada"); Ok("al estirar la central se queda así",M(F[4])==new Rectangle(c.X,c.Y,c.Width-100,c.Height-200)&&M(F[3])==o3&&M(F[0]).Right==r.Right+120);
+   var c=M(F[4]); var r=M(F[0]); Pon(F[0],new(r.X,r.Y,r.Width+120,r.Height)); Suelta(F[0]); Esp(1100); Ver("estirada"); Ok("al estirar una, la de al lado se adapta",M(F[0]).Right==r.Right+120&&M(F[4]).Left==c.Left+120&&M(F[4]).Right==c.Right&&Alto(3));
+   c=M(F[4]); var o3=M(F[3]); Pon(F[4],new(c.X,c.Y,c.Width-100,c.Height-200)); Suelta(F[4]); Esp(1100); Ver("central estirada"); Ok("al estirar la central se queda así y la de al lado se adapta",M(F[4])==new Rectangle(c.X,c.Y,c.Width-100,c.Height-200)&&M(F[3]).Left==o3.Left-100&&M(F[3]).Right==o3.Right&&M(F[0]).Right==r.Right+120);
    Quita(3); Ver("con una"); Ok("con una, al lado",Alto(0)&&Alto(4)&&M(F[0]).Left==A.X&&M(F[4]).Right==A.Right);
-   r=M(F[0]); c=M(F[4]); Pon(F[0],new(r.X,r.Y,r.Width-90,r.Height)); Suelta(F[0]); Esp(1100); Ver("con una, estirada"); Ok("al estirarla, la central no se mueve",M(F[0]).Right==r.Right-90&&M(F[4])==c); }
+   r=M(F[0]); c=M(F[4]); Pon(F[0],new(r.X,r.Y,r.Width-90,r.Height)); Suelta(F[0]); Esp(1100); Ver("con una, estirada"); Ok("al estirarla, la central crece",M(F[0]).Right==r.Right-90&&M(F[4]).Left==c.Left-90&&M(F[4]).Right==A.Right); }
  static bool EnHueco(Form f,int i)=>M(f)==Q(i);
  static void PulsaTrozo(Form f,double fx,double fy){ var b=Boton(f); Raton(new(b.X-80,b.Y+80)); Raton(b); Esp(1300); if(!Panel(out var p)){Ok("panel",false);return;} Raton(new(p.X+(int)(p.Width*fx),p.Y+(int)(p.Height*fy))); Esp(150); Foto("H0.png"); Clic(); Esp(1300); }
  static void Huecos(){ var c=new Rectangle(A.X+480,A.Y+258,960,516); Point T(Form f)=>new(M(f).X+(f==F[2]?700:200),M(f).Y+14);

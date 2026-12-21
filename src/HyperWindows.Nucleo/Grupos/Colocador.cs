@@ -26,15 +26,22 @@ public sealed class Colocador(
         Ajustar(s);
         s.RevisarFormas(area);
         var centro = Rectangulos.Centro(area, s.Libre, s.Modo, s.Ocupadas);
-        if (ventanas.Marco(s.Centro) != (s.CentroPropio ?? centro))
+        var encajadas = Encajar(s, area, centro);
+        var sitios = s.Miembros.GroupBy(m => m.Esquina).SelectMany(g => SitiosEn(s, g.Key, [.. g], area, centro, encajadas)).ToList();
+        var final = s.CentroPropio ?? centro;
+        if (!Distribuciones.Recorta(s.Modo))
         {
-            ventanas.Mover(s.Centro, s.CentroPropio ?? centro);
+            (final, sitios) = RespetarMinimos(s, area, final, sitios);
         }
 
-        var sitios = Encajar(s, area, centro);
-        foreach (var g in s.Miembros.GroupBy(m => m.Esquina))
+        if (ventanas.Marco(s.Centro) != final)
         {
-            ColocarEsquina(s, g.Key, [.. g], area, centro, sitios);
+            ventanas.Mover(s.Centro, final);
+        }
+
+        foreach (var (h, r) in sitios)
+        {
+            ventanas.Mover(h, r);
         }
 
         cortes.Marcar();
@@ -86,7 +93,20 @@ public sealed class Colocador(
         otra.Esquina = columnas ? Formas.Horizontal(otra.Esquina) : Formas.Vertical(otra.Esquina);
     }
 
-    void ColocarEsquina(Sesion s, Esquina esquina, List<Miembro> l, Rectangle area, Rectangle centro, Dictionary<Esquina, Rectangle>? sitios)
+    /// <summary>Donde nadie tapa a nadie, ninguna aplicación puede quedar más grande que su sitio: se le hace hueco a costa de las que la tocan.</summary>
+    (Rectangle Centro, List<(nint Ventana, Rectangle Sitio)> Sitios) RespetarMinimos(Sesion s, Rectangle area, Rectangle centro, List<(nint Ventana, Rectangle Sitio)> sitios)
+    {
+        if (!s.TieneFormas)
+        {
+            centro = Reajuste.SinPisar(centro, sitios.Select(x => x.Sitio));
+        }
+
+        var r = Reajuste.Respetar(
+            [.. sitios.Select(x => x.Sitio), centro], [.. sitios.Select(x => ventanas.Minimo(x.Ventana)), ventanas.Minimo(s.Centro)], area, distribucion.Separacion);
+        return (r[^1], [.. sitios.Select((x, i) => (x.Ventana, r[i]))]);
+    }
+
+    IEnumerable<(nint Ventana, Rectangle Sitio)> SitiosEn(Sesion s, Esquina esquina, List<Miembro> l, Rectangle area, Rectangle centro, Dictionary<Esquina, Rectangle>? sitios)
     {
         var region = distribucion.Region(esquina, area, centro, s.Modo, s.Divisiones, s.Ocupadas);
         for (int i = 0; i < l.Count; i++)
@@ -94,7 +114,7 @@ public sealed class Colocador(
             var h = l[i].Ventana;
             if (capas.EnSuSitio(h))
             {
-                ventanas.Mover(h, l[i].Propio ?? sitios?[esquina] ?? Sitio(s, h, Rectangulos.Trozo(region, i, l.Count), centro));
+                yield return (h, l[i].Propio ?? sitios?[esquina] ?? Sitio(s, h, Rectangulos.Trozo(region, i, l.Count), centro));
             }
         }
     }

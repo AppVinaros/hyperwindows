@@ -85,7 +85,7 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
     }
 
     /// <summary>
-    /// La central ha cambiado de tamaño. Si la ha estirado el usuario, se queda como la ha dejado y las demás no se mueven.
+    /// La central ha cambiado de tamaño. Si la ha estirado el usuario, se queda como la ha dejado y las que la tocan la siguen.
     /// Si la ha estirado Windows a la vez que otra, vuelve a su sitio. Null: ha sido con la barra, y las demás se adaptan.
     /// </summary>
     Central? CentralEstirada(Sesion s, Rectangle c, Movimientos movimientos)
@@ -95,8 +95,45 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
             return s.CentroYaAcoplado && movimientos.Arrastradas.Count > 0 ? Central.Cambia : null;
         }
 
-        (s.CentroPropio, s.EsperadoCentro, s.CentroYaAcoplado) = (c, c, ventanas.AcopladaPorWindows(s.Centro));
-        return Central.Igual;
+        if (Distribuciones.Recorta(s.Modo))
+        {
+            if (colocador.AjustarOtras)
+            {
+                return null; // no se cortan: hay que encajarlas otra vez
+            }
+
+            s.CentroPropio = c; // va por encima y las corta: su hueco ya la sigue
+            return Central.Cambia;
+        }
+
+        Reajustar(s, s.Centro, c);
+        return Central.Cambia;
+    }
+
+    /// <summary>La ventana <paramref name="h"/> se queda como la ha dejado el usuario, y las que tocan los bordes que ha movido los siguen.</summary>
+    void Reajustar(Sesion s, nint h, Rectangle ahora)
+    {
+        var miembros = s.Miembros.Where(m => capas.SeVe(m.Ventana)).ToList();
+        bool conCentral = !Distribuciones.Recorta(s.Modo) || colocador.AjustarOtras; // si corta a las demás, no hay que apartarla
+        List<nint> todas = [.. miembros.Select(m => m.Ventana), .. conCentral ? [s.Centro] : Array.Empty<nint>()];
+        List<Rectangle> sitios = [.. miembros.Select(m => m.Esperado), .. conCentral ? [s.EsperadoCentro] : Array.Empty<Rectangle>()];
+        var nuevos = Reajuste.Estirar(sitios, todas.IndexOf(h), ahora, [.. todas.Select(ventanas.Minimo)], distribucion.Separacion);
+        for (int i = 0; i < todas.Count; i++)
+        {
+            if (nuevos[i] == sitios[i])
+            {
+                continue;
+            }
+
+            if (i < miembros.Count)
+            {
+                miembros[i].Propio = nuevos[i];
+            }
+            else
+            {
+                s.CentroPropio = nuevos[i];
+            }
+        }
     }
 
     /// <summary>¿La ha llevado a otro sitio? Si solo la ha estirado, sigue siendo la central.</summary>
@@ -174,10 +211,8 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
 
         if (LaHaEstirado(m, movimientos))
         {
-            // Se queda con la forma que le ha dado, y las demás no se mueven.
-            var forma = ventanas.Marco(h);
-            (m.Propio, m.Esperado, m.YaAcoplada) = (forma, forma, ventanas.AcopladaPorWindows(h));
-            return false;
+            Reajustar(s, h, ventanas.Marco(h));
+            return true;
         }
 
         if (SeQuedaDondeEsta(s, m, movimientos))

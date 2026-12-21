@@ -8,28 +8,12 @@ namespace HyperWindows.Nucleo.Grupos;
 public sealed class Miembro
 {
     /// <summary>Manejador de la ventana.</summary>
-    public required nint Ventana
-    {
-        get;
-        set
-        {
-            Propio = field == value ? Propio : null;
-            field = value;
-        }
-    }
+    public required nint Ventana { get; set; }
 
     /// <summary>Esquina que ocupa.</summary>
-    public Esquina Esquina
-    {
-        get;
-        set
-        {
-            Propio = field == value ? Propio : null;
-            field = value;
-        }
-    }
+    public Esquina Esquina { get; set; }
 
-    /// <summary>La forma que le ha dado el usuario al estirarla, o null si va donde diga la distribución. Al cambiar de esquina se olvida.</summary>
+    /// <summary>La forma que tiene desde que el usuario la estiró, a ella o a otra que la toca, o null si va donde diga la distribución. Es del sitio: si dos se cambian, se cambian también las formas.</summary>
     public Rectangle? Propio { get; set; }
 
     /// <summary>A dónde vuelve al soltar el grupo.</summary>
@@ -52,17 +36,9 @@ public sealed class Sesion
     public required string Monitor { get; init; }
 
     /// <summary>La ventana central.</summary>
-    public nint Centro
-    {
-        get;
-        set
-        {
-            CentroPropio = field == value ? CentroPropio : null;
-            field = value;
-        }
-    }
+    public nint Centro { get; set; }
 
-    /// <summary>La forma que le ha dado el usuario a la central al estirarla. Las demás siguen alrededor de <see cref="Libre"/>.</summary>
+    /// <summary>Lo mismo para la central. La distribución se sigue calculando con <see cref="Libre"/>.</summary>
     public Rectangle? CentroPropio { get; set; }
 
     /// <summary>Distribución del grupo.</summary>
@@ -145,10 +121,12 @@ public sealed class Sesion
         {
             otro.Esquina = m.Esquina;
             (otro.Original, m.Original) = (m.Original, otro.Original);
+            (otro.Propio, m.Propio) = (m.Propio, otro.Propio);
         }
-        else
+        else if (destino != m.Esquina)
         {
             m.Original = Rectangulos.Cuadrante(destino, area);
+            OlvidarFormas(); // su sitio se lo quedan otras
         }
 
         m.Esquina = destino;

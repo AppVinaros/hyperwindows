@@ -15,7 +15,7 @@ using Pen = System.Windows.Media.Pen;
 using R = System.Drawing.Rectangle;
 namespace HyperWindows;
 
-internal enum Escena { Llegada, Arrastrar, Mayus, Formas, Panel, Final }
+internal enum Escena { Llegada, Arrastrar, Anadir, Formas, Panel, Final }
 
 /// Escritorio en miniatura del tutorial. Hace una demostración y, si se le pone el ratón encima, deja arrastrar las ventanas.
 internal sealed class Escenario : FrameworkElement, IDisposable
@@ -38,7 +38,6 @@ internal sealed class Escenario : FrameworkElement, IDisposable
     TimeSpan antes;
     int cogida = -1, destino = -1, panelPieza = -1;
     bool fuera, panel, pulsado, enMarcha, saltando;
-    bool mayus;          // pulsada en la demostración
     int suelta = -1;     // ventana que aún no está en el grupo
     Rect libre;          // y dónde está
     Vector agarre;
@@ -47,8 +46,6 @@ internal sealed class Escenario : FrameworkElement, IDisposable
 
     /// El usuario ha movido una ventana por su cuenta.
     public event Action? Probado;
-    /// Ha soltado la ventana nueva sin pulsar Mayús.
-    public event Action? FaltaMayus;
     /// Empieza un paso; -1 cuando manda el usuario.
     public event Action<int>? PasoCambiado;
 
@@ -82,24 +79,24 @@ internal sealed class Escenario : FrameworkElement, IDisposable
     public static string[] Pasos(Escena e) => e switch
     {
         Escena.Arrastrar => ["Coge la ventana por arriba", "Llévala a otro hueco: se ilumina", "Suelta: las dos se cambian el sitio"],
-        Escena.Mayus => ["Coge la ventana por arriba", "Mantén pulsada Mayús", "Llévala a un hueco: se ilumina", "Suelta el ratón y luego Mayús"],
+        Escena.Anadir => ["Coge la ventana por arriba", "Llévala a un hueco: se ilumina", "Suelta: entra y el grupo crece"],
         Escena.Panel => ["Deja el ratón en el botón de maximizar", "Señala un hueco en el dibujo", "Pulsa y se coloca"],
         _ => [],
     };
     Func<CancellationToken, Task>[] Guion() => escena switch
     {
         Escena.Arrastrar => [t => IrACoger(Principal, t), t => IrAHueco(1, t), SoltarAhi],
-        Escena.Mayus => [t => IrACoger(Nueva, t), PulsarMayus, t => IrAHueco(hueco[Nueva], t), SoltarAhi],
+        Escena.Anadir => [t => IrACoger(Nueva, t), t => IrAHueco(hueco[Nueva], t), SoltarAhi],
         Escena.Panel => [AbrirPanel, t => SenalarPieza(1, t), PulsarPieza],
         _ => [],
     };
 
-    void Soltar() { cogida = destino = panelPieza = -1; fuera = panel = pulsado = mayus = false; puntero = null; }
+    void Soltar() { cogida = destino = panelPieza = -1; fuera = panel = pulsado = false; puntero = null; }
     void Reiniciar()
     {
         Soltar();
         for (int i = 0; i < 5; i++) hueco[i] = i;
-        suelta = escena == Escena.Mayus ? Nueva : -1;
+        suelta = escena == Escena.Anadir ? Nueva : -1;
         libre = new Rect(1060, 150, 720, 440);
         if (Quieto) Colocar(true);
     }
@@ -166,15 +163,13 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         await Llevar(asa, t);
         if (Quieto || saltando) donde[v] = r;
         Coger(v, asa);
-        if (v == suelta) destino = -1; // sin Mayús no se ilumina nada
     }
-    async Task PulsarMayus(CancellationToken t) { mayus = true; await Espera(500, t); }
     async Task IrAHueco(int h, CancellationToken t)
     {
         var z = Zona(h);
         await Llevar(h == 4 ? new P(Ancho * .5, Alto * .42) : new P(z.X + z.Width * .5, z.Y + z.Height * (h >= 2 ? .6 : .3)), t);
     }
-    async Task SoltarAhi(CancellationToken t) { Dejar(); await Espera(500, t); mayus = false; }
+    async Task SoltarAhi(CancellationToken t) { Dejar(); await Espera(500, t); }
 
     async Task AbrirPanel(CancellationToken t)
     {
@@ -226,6 +221,13 @@ internal sealed class Escenario : FrameworkElement, IDisposable
     {
         if (v == suelta) return libre;
         var r = Zona(hueco[v]);
+        if (suelta >= 0 && hueco[v] != 4)
+        {
+            // Mientras falta una, su esquina se la queda otra, como en el programa.
+            var ocupadas = Enumerable.Range(0, 5).Where(x => x != suelta && hueco[x] != 4).Select(x => (Esquina)hueco[x]).ToHashSet();
+            var a = Geometria.Region((Esquina)hueco[v], Area, Centro(Area, CentroHabitual(Area), modo), modo, default, ocupadas);
+            r = new Rect(a.X, a.Y, a.Width, a.Height);
+        }
         if (fuera && v == Principal) r.Y = Alto + 60;
         return r;
     }
@@ -259,12 +261,11 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         int otra = Array.IndexOf(hueco, h);
         (hueco[v], hueco[otra]) = (hueco[otra], hueco[v]);
     }
-    void Coger(int v, P p) { cogida = v; agarre = p - donde[v].TopLeft; destino = hueco[v]; }
-    bool Mayus => mayus || (IsMouseCaptured && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
-    void Arrastrar(P p) { donde[cogida].Location = p - agarre; destino = cogida == suelta && !Mayus ? -1 : HuecoEn(p); }
+    void Coger(int v, P p) { cogida = v; agarre = p - donde[v].TopLeft; destino = v == suelta ? -1 : hueco[v]; }
+    void Arrastrar(P p) { donde[cogida].Location = p - agarre; destino = cogida == suelta && (donde[cogida].TopLeft - libre.TopLeft).Length < 40 ? -1 : HuecoEn(p); }
     void Dejar()
     {
-        if (destino < 0) libre = donde[cogida]; // la nueva, sin Mayús: se queda donde la sueltes
+        if (destino < 0) libre = donde[cogida]; // la nueva, si casi no se ha movido
         else { Cambiar(cogida, destino); if (cogida == suelta) suelta = -1; }
         cogida = destino = -1;
         if (Quieto) Colocar(true);
@@ -296,19 +297,18 @@ internal sealed class Escenario : FrameworkElement, IDisposable
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         if (!IsMouseCaptured) return;
-        bool nueva = false, cambia = false;
-        if (cogida >= 0) (nueva, cambia) = SoltarCogida();
+        bool cambia = cogida >= 0 && SoltarCogida();
         ReleaseMouseCapture();
-        if (cambia) Probado?.Invoke(); else if (nueva) FaltaMayus?.Invoke();
+        if (cambia) Probado?.Invoke();
     }
 
-    /// Deja la ventana que lleva el usuario. Dice si era la nueva y si ha cambiado de hueco.
-    (bool Nueva, bool Cambia) SoltarCogida()
+    /// Deja la ventana que lleva el usuario. Dice si ha cambiado de hueco o ha entrado en el grupo.
+    bool SoltarCogida()
     {
-        Arrastrar(raton); // Mayús cuenta como esté al soltar
-        bool nueva = cogida == suelta, cambia = nueva ? destino >= 0 : destino != hueco[cogida];
+        Arrastrar(raton);
+        bool cambia = cogida == suelta ? destino >= 0 : destino != hueco[cogida];
         Dejar();
-        return (nueva, cambia);
+        return cambia;
     }
     protected override void OnLostMouseCapture(MouseEventArgs e) { cogida = destino = -1; }
 
@@ -320,7 +320,6 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         if (dt <= 0) return;
         antes = ahora;
         if (Quieto) return;
-        if (cogida >= 0 && IsMouseCaptured) Arrastrar(raton); // por si pulsa Mayús con el ratón quieto
         double f = 1 - Math.Exp(-dt / .085);
         for (int i = 0; i < 5; i++)
         {
@@ -342,7 +341,6 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         d.DrawRectangle(Fondo, null, new Rect(0, 0, Ancho, Alto));
         Ventanas(d);
         if (panel) PintarPanel(d);
-        if (escena == Escena.Mayus) Tecla(d);
         if (puntero is { } p) Puntero(d, p);
         d.Pop();
         d.Pop();
@@ -372,16 +370,6 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         if (cogida >= 0 || pulsado) d.DrawEllipse(Iluminado, null, new P(4, 4), 44, 44);
         d.DrawGeometry(Brushes.White, new Pen(Letra, 5), Flecha);
         d.Pop();
-    }
-
-    /// La tecla Mayús, encendida mientras está pulsada.
-    void Tecla(DrawingContext d)
-    {
-        var t = new FormattedText("⇧ Mayús", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI Semibold"), 52, Mayus ? Letra : Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-        var r = new Rect((Ancho - t.Width) / 2 - 36, Alto - 150, t.Width + 72, 104);
-        if (Mayus) r.Offset(0, 6); else d.DrawRoundedRectangle(Letra, null, new Rect(r.X, r.Y + 10, r.Width, r.Height), 18, 18);
-        d.DrawRoundedRectangle(Mayus ? Naranja : Papel, new Pen(Mayus ? Brushes.White : Trozo, 4), r, 18, 18);
-        d.DrawText(t, new P(r.X + 36, r.Y + (r.Height - t.Height) / 2));
     }
 
     void Hueco(DrawingContext d)
@@ -424,18 +412,23 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         int n = 0;
         for (double f = r.Y + Titulo + 26; f < r.Bottom - 26; f += 42, n++)
         {
-            var (i, e) = rodea && f + 14 > h.Top && f < h.Bottom ? Rodear(r, h) : (r.X + 26, r.Right - 26);
-            if (e - i > 40) d.DrawRoundedRectangle(Renglon, null, new Rect(i, f, (e - i) * largos[n % largos.Length], 14), 7, 7);
+            foreach (var (i, e) in rodea && f + 14 > h.Top && f < h.Bottom ? Rodear(r, h) : [(r.X + 26, r.Right - 26)])
+                if (e - i > 40) d.DrawRoundedRectangle(Renglon, null, new Rect(i, f, (e - i) * largos[n % largos.Length], 14), 7, 7);
         }
     }
 
-    /// Dónde empieza y acaba un renglón que pasa junto a la central.
-    static (double Inicio, double Fin) Rodear(Rect r, Rect h)
+    /// Dónde empieza y acaba un renglón que pasa junto a la central: a un lado de ella o a los dos.
+    static (double Inicio, double Fin)[] Rodear(Rect r, Rect h)
     {
         double i = r.X + 26, e = r.Right - 26;
-        if (h.Left > r.Left + 60) e = Math.Min(e, h.Left - 26);
-        else if (h.Right < r.Right - 60) i = Math.Max(i, h.Right + 26);
-        return (i, e);
+        bool izq = h.Left > r.Left + 60, der = h.Right < r.Right - 60;
+        return (izq, der) switch
+        {
+            (true, true) => [(i, Math.Min(e, h.Left - 26)), (Math.Max(i, h.Right + 26), e)],
+            (true, _) => [(i, Math.Min(e, h.Left - 26))],
+            (_, true) => [(Math.Max(i, h.Right + 26), e)],
+            _ => [(i, e)],
+        };
     }
 
     void PintarPanel(DrawingContext d)

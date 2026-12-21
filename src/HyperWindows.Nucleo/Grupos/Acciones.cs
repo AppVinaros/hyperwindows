@@ -203,6 +203,7 @@ public sealed class Acciones(
     /// <summary>Llega una de fuera: la que estaba pasa a una esquina libre o, si no hay, se queda detrás.</summary>
     static void Entrar(Sesion s, nint h, Miembro? otro, Esquina e, Rectangle area)
     {
+        Rectangle? forma = null;
         if (otro != null)
         {
             // Mejor la de al lado de la suya, para que se aparte sin cambiar de lado de la central.
@@ -215,11 +216,12 @@ public sealed class Acciones(
             }
             else
             {
+                forma = otro.Propio; // la sustituye: se queda con su sitio tal como estaba
                 s.Miembros.Remove(otro);
             }
         }
 
-        s.Miembros.Add(new Miembro { Ventana = h, Esquina = e, Original = Cuadrante(e, area) });
+        s.Miembros.Add(new Miembro { Ventana = h, Esquina = e, Original = Cuadrante(e, area), Propio = forma });
     }
 
     /// <summary>

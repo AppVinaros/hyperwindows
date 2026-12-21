@@ -79,6 +79,16 @@ public static class Barras
     // Un tramo más corto que esto no se ofrece: no se vería y estorbaría.
     const int TramoMinimo = 40;
 
+    /// <summary>Largo del asa: el trozo del centro de la línea donde aparece la barra. El resto del borde queda para estirar solo esa ventana.</summary>
+    public const int Asa = 160;
+
+    /// <summary>El asa de la barra: un tramo corto en medio de la línea, sin llegar a <paramref name="punta"/> píxeles de los extremos.</summary>
+    public static Rectangle AsaDe(Barra b, int punta)
+    {
+        int quita = Math.Max(punta, (b.Largo - Asa) / 2);
+        return b.Vertical ? Rectangle.Inflate(b.Linea, 0, -quita) : Rectangle.Inflate(b.Linea, -quita, 0);
+    }
+
     /// <summary>Todas las barras que se pueden arrastrar en el grupo. Primero los bordes de la central.</summary>
     /// <param name="d">Distribución.</param>
     /// <param name="area">Zona de trabajo del monitor.</param>
@@ -106,7 +116,7 @@ public static class Barras
         return [.. l.Where(b => b.Largo >= TramoMinimo)];
     }
 
-    /// <summary>La barra que hay junto al punto, o null. Las esquinas de la central se dejan libres: ahí Windows ya deja estirar en diagonal.</summary>
+    /// <summary>La barra cuya asa está junto al punto, o null. Las esquinas de la central se dejan libres: ahí Windows ya deja estirar en diagonal.</summary>
     public static Barra? Bajo(IEnumerable<Barra> barras, Point p, Rectangle centro, int alcance, int punta)
     {
         if (CercaDeEsquina(p, centro, punta))
@@ -123,9 +133,13 @@ public static class Barras
             .OrderBy(b => b.Vertical ? Distancia(p.Y, b.Linea.Top, b.Linea.Bottom) : Distancia(p.X, b.Linea.Left, b.Linea.Right))
             .FirstOrDefault();
 
-    static bool Junto(Barra b, Point p, int alcance, int punta) => b.Vertical
-        ? Math.Abs(p.X - b.Linea.X) <= alcance && p.Y > b.Linea.Top + punta && p.Y < b.Linea.Bottom - punta
-        : Math.Abs(p.Y - b.Linea.Y) <= alcance && p.X > b.Linea.Left + punta && p.X < b.Linea.Right - punta;
+    static bool Junto(Barra b, Point p, int alcance, int punta)
+    {
+        var asa = AsaDe(b, punta);
+        return b.Vertical
+            ? Math.Abs(p.X - asa.X) <= alcance && p.Y > asa.Top && p.Y < asa.Bottom
+            : Math.Abs(p.Y - asa.Y) <= alcance && p.X > asa.Left && p.X < asa.Right;
+    }
 
     static bool CercaDeEsquina(Point p, Rectangle c, int punta) =>
         Math.Min(Math.Abs(p.X - c.Left), Math.Abs(p.X - c.Right)) <= punta && Math.Min(Math.Abs(p.Y - c.Top), Math.Abs(p.Y - c.Bottom)) <= punta;

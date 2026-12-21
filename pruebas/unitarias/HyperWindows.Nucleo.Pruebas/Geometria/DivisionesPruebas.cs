@@ -147,8 +147,8 @@ public class DivisionesPruebas
 
     [Theory]
     [InlineData(962, 100, null, Divisor.CruceX)]
-    [InlineData(100, 514, null, Divisor.CruceY)]
-    [InlineData(484, 400, Borde.Izq, null)]
+    [InlineData(236, 514, null, Divisor.CruceY)]
+    [InlineData(484, 450, Borde.Izq, null)]
     [InlineData(1000, 772, Borde.Abajo, null)]
     public void Encuentra_la_barra_junto_al_raton(int x, int y, Borde? borde, Divisor? divisor)
     {
@@ -163,9 +163,28 @@ public class DivisionesPruebas
     [InlineData(960, 10)]    // punta de la línea
     [InlineData(970, 100)]   // demasiado lejos
     [InlineData(700, 700)]   // dentro de la central
+    [InlineData(484, 400)]   // fuera del asa: ahí se estira solo esa ventana
+    [InlineData(100, 514)]
     public void Fuera_del_alcance_o_en_las_puntas_no_hay_barra(int x, int y)
     {
         Assert.Null(Barras.Bajo(Barras.De(new Distribucion(), Area, Habitual, Modo.EnL, default), new Point(x, y), Habitual, 6, 18));
+    }
+
+    [Fact]
+    public void En_columnas_casi_todo_el_borde_queda_libre_para_estirar_una_sola()
+    {
+        var tres = new HashSet<Esquina> { Esquina.ArribaIzq, Esquina.AbajoIzq, Esquina.ArribaDer };
+        var barras = Barras.De(new Distribucion(), Area, Columna, Modo.Columnas, default, tres);
+        var con = Enumerable.Range(0, Area.Height).Where(y => Barras.Bajo(barras, new Point(480, y), Columna, 6, 18) != null).ToList();
+        Assert.Equal(Barras.Asa - 1, con.Count);
+        Assert.Equal(516, (con[0] + con[^1]) / 2);
+    }
+
+    [Fact]
+    public void El_asa_de_una_linea_corta_deja_libres_las_puntas()
+    {
+        Assert.Equal(Rectangle.FromLTRB(10, 18, 10, 82), Barras.AsaDe(new Barra(Rectangle.FromLTRB(10, 0, 10, 100), Borde.Izq, null), 18));
+        Assert.Equal(Rectangle.FromLTRB(420, 5, 580, 5), Barras.AsaDe(new Barra(Rectangle.FromLTRB(0, 5, 1000, 5), Borde.Arriba, null), 18));
     }
 
     [Fact]

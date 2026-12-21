@@ -149,7 +149,7 @@
             <StackPanel>
               <WrapPanel Margin="0,0,0,8">
                 <RadioButton x:Name="verArrastrar" GroupName="gesto" Content="Arrastrar" Margin="0,0,24,0"/>
-                <RadioButton x:Name="verMayus" GroupName="gesto" Content="Mayús + arrastrar" Margin="0,0,24,0"/>
+                <RadioButton x:Name="verAnadir" GroupName="gesto" Content="Añadir una ventana" Margin="0,0,24,0"/>
                 <RadioButton x:Name="verPanel" GroupName="gesto" Content="Botón de maximizar"/>
               </WrapPanel>
               <TextBlock x:Name="gesto" Style="{StaticResource Nota}" Height="36" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite"/>

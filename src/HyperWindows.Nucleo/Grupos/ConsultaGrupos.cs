@@ -1,4 +1,3 @@
-using System.Drawing;
 using HyperWindows.Nucleo.Geometria;
 using HyperWindows.Nucleo.Plataforma;
 
@@ -60,20 +59,12 @@ public sealed class ConsultaGrupos(EstadoGrupos estado, IVentanas ventanas, IPan
     public IReadOnlyList<GrupoVisible> Grupos() =>
         [.. estado.Sesiones.Select(s => new GrupoVisible(s.Centro, s.Modo, s.Miembros.Select(m => m.Ventana).Append(s.Fondo?.Ventana ?? 0).ToHashSet(), BarrasDe(s), s.Ocupadas))];
 
-    /// <summary>Las barras del grupo donde está ahora la central (que puede estar estirándose). Sin monitor, ninguna.</summary>
+    /// <summary>Las barras del grupo donde está ahora la central (que puede estar estirándose). Sin monitor o con formas del usuario, ninguna.</summary>
     IReadOnlyList<Barra> BarrasDe(Sesion s)
     {
-        if (pantallas.Buscar(s.Monitor) is not { } p)
-        {
-            return [];
-        }
-
-        IReadOnlyList<Barra> Alrededor(Rectangle centro) => Barras.De(distribucion, p.Area, centro, s.Modo, s.Divisiones, s.Ocupadas);
-        var barras = Alrededor(ventanas.Marco(s.Centro));
-
-        // Si el usuario ha dado su forma a la central, las vecinas no se han movido: sus líneas siguen donde estaban.
-        return s.CentroPropio == null
-            ? barras
-            : [.. barras.Where(b => b.Borde != null), .. Alrededor(Rectangulos.Centro(p.Area, s.Libre, s.Modo, s.Ocupadas)).Where(b => b.Divisor != null)];
+        // Si el usuario ha estirado alguna, las líneas ya no son las de la distribución: se mueven tirando de los bordes.
+        return pantallas.Buscar(s.Monitor) is { } p && !s.TieneFormas
+            ? Barras.De(distribucion, p.Area, ventanas.Marco(s.Centro), s.Modo, s.Divisiones, s.Ocupadas)
+            : [];
     }
 }

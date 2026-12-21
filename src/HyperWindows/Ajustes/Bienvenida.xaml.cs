@@ -17,7 +17,7 @@ internal sealed partial class Bienvenida : Window
         [
             (Escena.Llegada, "Te damos la bienvenida", "Pon una ventana en cada esquina y otra en el centro. Las de detrás se adaptan solas a su forma, para que no pierdas ninguna de vista."),
             (Escena.Arrastrar, "Arrastra y suelta", "Al mover una ventana se ilumina el hueco donde va a caer. Si está ocupado, las dos se cambian el sitio. Pruébalo aquí arriba: coge cualquiera y llévala a otro hueco."),
-            (Escena.Mayus, "Añade otra ventana", "Con menos de cuatro alrededor, arrastra la nueva a un hueco y el grupo crece. Si ya está completo, como aquí arriba, mantén pulsada Mayús mientras la arrastras para que sustituya a otra. Pruébalo con «Notas»."),
+            (Escena.Anadir, "Añade otra ventana", "Con menos de cuatro alrededor, arrastra la nueva a un hueco y el grupo crece. Pruébalo aquí arriba con «Notas». Si el grupo ya está completo, mantén pulsada Mayús mientras la arrastras y sustituirá a otra."),
             (Escena.Formas, "Elige tu forma", "Hay tres maneras de repartir la pantalla. Cámbialas y quédate con la que más te guste."),
             (Escena.Panel, "O sin arrastrar", "Deja el ratón sobre el botón de maximizar de una ventana y pulsa en el dibujo el hueco que quieras."),
             (Escena.Final, "Todo listo", $"HyperWindows se queda junto al reloj. Pulsa su icono para cambiar cualquier cosa.{centrar}"),
@@ -38,9 +38,8 @@ internal sealed partial class Bienvenida : Window
         demo.Escenario.Probado += () =>
         {
             if (pasos[n].Escena == Escena.Arrastrar) texto.Text = "¡Eso es! Con tus ventanas funciona igual. Si mantienes Ctrl, la central se queda justo donde la sueltes.";
-            if (pasos[n].Escena == Escena.Mayus) texto.Text = "¡Eso es! Ya está en el grupo: a partir de ahora puedes moverla de hueco sin Mayús.";
+            if (pasos[n].Escena == Escena.Anadir) texto.Text = "¡Eso es! Ya está en el grupo. Si alguna vez quieres pasar una ventana por encima sin que entre, mantén pulsada Ctrl.";
         };
-        demo.Escenario.FaltaMayus += () => texto.Text = "Faltaba Mayús: con el grupo completo, sin ella la ventana se queda donde la sueltas. Arrástrala otra vez con la tecla pulsada y no la sueltes hasta el final.";
         Closed += (_, _) => { demo.Escenario.Dispose(); app.TutorialVisto(); };
         Poner(0);
     }

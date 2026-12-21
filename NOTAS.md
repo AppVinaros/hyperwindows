@@ -5,7 +5,8 @@ Para Windows 11 de 64 bits.
 **Novedades**
 
 - Añadir ventanas al grupo es más fácil: con menos de cuatro alrededor, arrastra la nueva a un hueco, sin pulsar Mayús, y el grupo pasa a la forma de una ventana más. Con Ctrl la mueves por encima sin que entre.
-- Al estirar una ventana del grupo por su borde se queda como la dejes, sin mover a las demás, y sigue en el grupo. Para que se adapten todas, usa la barra que sale entre dos ventanas.
+- Al estirar una ventana del grupo por su borde se queda como la dejes y las que tocan ese borde se adaptan a ella. Las demás no se mueven, así que cada una puede tener su propio tamaño.
+- Corregido en la 1.7.1: la barra ocupaba toda la línea y no dejaba estirar una sola ventana por los bordes que tocan a otra, y las de al lado no se adaptaban. Tampoco se tapan ya las aplicaciones que no pueden ser más estrechas, como Windows Terminal, al mover la central o usar la barra. El tutorial enseña ya a añadir ventanas sin Mayús.
 
 **Desde la 1.6.0**
 

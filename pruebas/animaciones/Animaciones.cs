@@ -57,7 +57,7 @@ static class Animaciones
         e.Poner(Escena.Llegada);
         Bombear(Tras(3900), null); // empieza con la central puesta
         Grabar(a[0], "adaptar", e, Tras(4700));
-        foreach (var (escena, nombre) in new[] { (Escena.Arrastrar, "arrastrar"), (Escena.Mayus, "mayus"), (Escena.Panel, "maximizar") })
+        foreach (var (escena, nombre) in new[] { (Escena.Arrastrar, "arrastrar"), (Escena.Anadir, "anadir"), (Escena.Panel, "maximizar") })
         {
             vueltas = 0;
             e.Poner(escena);

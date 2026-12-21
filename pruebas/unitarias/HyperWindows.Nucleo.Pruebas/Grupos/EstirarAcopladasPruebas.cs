@@ -31,13 +31,13 @@ public sealed class EstirarAcopladasPruebas
     }
 
     [Fact]
-    public void Estirar_una_vecina_con_el_grupo_completo_la_deja_asi()
+    public void Estirar_una_vecina_con_el_grupo_completo_adapta_a_las_demas()
     {
         using var b = new Banco(Modo.Columnas);
         var (c, esq) = Acoplado(b);
         b.Arrastrar(esq[0], R(0, 0, 600, 516));
         Assert.Equal(R(0, 0, 600, 516), b.E[esq[0]].Marco);
-        Assert.Equal(R(480, 0, 1440, 1032), b.E[c].Marco);
+        Assert.Equal(R(600, 0, 1440, 1032), b.E[c].Marco);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class EstirarAcopladasPruebas
         b.Arrastrar(esq[0], R(0, 0, 600, 1032));
         Assert.NotNull(b.Sesion?.Miembro(esq[0]));
         Assert.Equal(R(0, 0, 600, 1032), b.E[esq[0]].Marco);
-        Assert.Equal(R(480, 0, 1440, 1032), b.E[c].Marco);
+        Assert.Equal(R(600, 0, 1440, 1032), b.E[c].Marco);
     }
 
     [Fact]
@@ -59,11 +59,11 @@ public sealed class EstirarAcopladasPruebas
         b.Arrastrar(c, R(600, 0, 1440, 1032));
         Assert.NotNull(b.Sesion);
         Assert.Equal(R(600, 0, 1440, 1032), b.E[c].Marco);
-        Assert.Equal(R(0, 0, 480, 1032), b.E[esq[0]].Marco);
+        Assert.Equal(R(0, 0, 600, 1032), b.E[esq[0]].Marco);
     }
 
     [Fact]
-    public void Las_que_Windows_estira_a_la_vez_vuelven_a_su_sitio()
+    public void Las_que_Windows_estira_a_la_vez_siguen_en_el_grupo()
     {
         using var b = new Banco(Modo.Columnas);
         var (c, esq) = Acoplado(b, 1, 2);
@@ -71,7 +71,7 @@ public sealed class EstirarAcopladasPruebas
         b.Arrastrar(esq[0], R(0, 0, 600, 1032));
         Assert.Equal(2, b.Sesion?.Miembros.Count);
         Assert.Equal(R(0, 0, 600, 1032), b.E[esq[0]].Marco);
-        Assert.Equal(R(480, 0, 1440, 1032), b.E[c].Marco);
+        Assert.Equal(R(600, 0, 1440, 1032), b.E[c].Marco);
     }
 
     [Fact]

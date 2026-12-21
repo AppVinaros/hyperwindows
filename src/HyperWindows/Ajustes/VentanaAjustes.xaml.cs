@@ -32,11 +32,11 @@ internal sealed partial class VentanaAjustes : Window
         foreach (var (b, e, t) in new[]
         {
             (verArrastrar, Escena.Arrastrar, "Para mover una ventana que ya está en el grupo. Si el hueco está ocupado, las dos se cambian el sitio."),
-            (verMayus, Escena.Mayus, "Para meter una ventana nueva en un grupo completo. Si hay menos de cuatro alrededor, basta con arrastrarla: el grupo crece."),
+            (verAnadir, Escena.Anadir, "Para meter en el grupo una ventana que no estaba, si hay menos de cuatro alrededor. Con el grupo completo, mantén pulsada Mayús y sustituirá a otra."),
             (verPanel, Escena.Panel, "Para colocar cualquier ventana sin arrastrarla."),
         })
             b.Checked += (_, _) => { gesto.Text = t; demo.Poner(e); };
-        verMayus.IsChecked = true; // es el que menos se adivina
+        verAnadir.IsChecked = true; // es el que menos se adivina
         separacion.ValueChanged += (_, _) => Cambiar(a => a with { Separacion = (int)separacion.Value });
         contorno.SelectionChanged += (_, _) => AlElegirContorno();
         trazo.SelectionChanged += (_, _) => Cambiar(a => a with { Trazo = (Trazo)trazo.SelectedIndex });
