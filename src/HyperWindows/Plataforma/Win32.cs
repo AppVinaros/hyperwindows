@@ -233,22 +233,6 @@ internal static class Win32
         return null;
     }
 
-    /// <summary>Barra de diseños que saca Windows 11 arriba al arrastrar una ventana, si se ve. Es de la misma clase que el menú.</summary>
-    internal static Rectangle? BarraAcople(Rectangle area)
-    {
-        nint h = 0;
-        while ((h = FindWindowExW(0, h, "XamlExplorerHostIslandWindow", null)) != 0)
-        {
-            var r = Marco(h);
-            if (IsWindowVisible(h) && !Oculta(h) && r.Height is > 40 && r.Height < area.Height / 3 && Math.Abs(r.Top - area.Top) < r.Height && area.Contains(Rectangle.Intersect(r, area).Location) && r.IntersectsWith(area))
-            {
-                return r;
-            }
-        }
-
-        return null;
-    }
-
     /// <summary>Rectángulo de la ventana con los bordes invisibles.</summary>
     internal static Rectangle Ventana(nint h)
     {

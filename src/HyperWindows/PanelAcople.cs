@@ -172,7 +172,10 @@ internal sealed class PanelAcople : FormaFlotante
     // ---- al arrastrar una ventana a la parte de arriba
 
     const int EsperaArriba = 200, FranjaArriba = 24, MedioAncho = 420; // la zona en la que Windows abre su barra
-    const int BajoLaBarra = 160; // lo que ocupa esa barra, si no se la encuentra
+
+    // Medido en Windows 11: sus dibujos miden 98 x 64, van a 12 y la barra acaba hacia los 115. Su ventana no sirve de guía: es transparente
+    // y ocupa todo el ancho de la pantalla y 360 de alto.
+    const int BajoLaBarra = 124, AnchoDibujo = 98, AltoDibujo = 64, EntreDibujos = 12, MargenFila = 14;
 
     /// <summary>
     /// El usuario lleva la ventana por <paramref name="p"/>. Arriba, en el centro, sale el panel bajo la barra de Windows. Mientras se arrastra
@@ -270,8 +273,8 @@ internal sealed class PanelAcople : FormaFlotante
     {
         Preparar(arrastrada, p);
         enFila = true;
-        int w = E(Margen) + (modos.Count * E(AnchoCasilla + Margen)), alto = E(AltoCasilla + (2 * Margen));
-        int y = Win32.BarraAcople(area) is { } barra ? barra.Bottom + E(Margen) : area.Top + E(BajoLaBarra);
+        int w = (2 * E(MargenFila)) - E(EntreDibujos) + (modos.Count * E(AnchoDibujo + EntreDibujos)), alto = E(AltoDibujo) + (2 * E(MargenFila));
+        int y = area.Top + E(BajoLaBarra);
         Bounds = new Rectangle(Rectangulos.Medio(area).X - (w / 2), y, w, alto);
         Aparecer(y);
         Invalidate();
@@ -332,14 +335,15 @@ internal sealed class PanelAcople : FormaFlotante
     int E(int v) => v * DeviceDpi / 96;
 
     // Sin rótulos: la propia forma dice qué distribución es.
-    const int Margen = 8, AltoCasilla = 70, AnchoCasilla = 112;
+    const int Margen = 8, AltoCasilla = 70;
 
     Rectangle Casilla(int i)
     {
         int m = E(Margen);
         if (enFila)
         {
-            return new Rectangle(m + (i * E(AnchoCasilla + Margen)), m, E(AnchoCasilla), Height - (2 * m));
+            int paso = E(AnchoDibujo + EntreDibujos);
+            return new Rectangle(E(MargenFila) - (E(EntreDibujos) / 2) + (i * paso), 0, paso, Height); // sin huecos muertos entre una y otra
         }
 
         int h = (Height - ((modos.Count + 1) * m)) / modos.Count;
@@ -349,6 +353,11 @@ internal sealed class PanelAcople : FormaFlotante
     Rectangle Dibujo(int i)
     {
         var c = Casilla(i);
+        if (enFila)
+        {
+            return new Rectangle(c.X + (E(EntreDibujos) / 2), E(MargenFila), E(AnchoDibujo), E(AltoDibujo));
+        }
+
         int m = E(7);
         return new Rectangle(c.X + m, c.Y + m, c.Width - (2 * m), c.Height - (2 * m));
     }
