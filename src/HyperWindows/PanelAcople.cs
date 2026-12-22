@@ -8,7 +8,10 @@ using Temporizador = System.Windows.Forms.Timer;
 
 namespace HyperWindows;
 
-/// <summary>Opciones propias junto al menú de acoplamiento de Windows 11 (ese menú no admite añadidos).</summary>
+/// <summary>
+/// Opciones propias junto a los menús de acoplamiento de Windows 11, que no admiten añadidos: el del botón de maximizar y la barra que
+/// sale arriba al arrastrar una ventana.
+/// </summary>
 internal sealed class PanelAcople : FormaFlotante
 {
     const int EsperaSinMenu = 800, MargenCierre = 300;
@@ -21,10 +24,12 @@ internal sealed class PanelAcople : FormaFlotante
     readonly Temporizador entrada = new() { Interval = 15 };
     long entradaDesde;
     int entradaY;
+    nint arrastrada; // la que se lleva a la parte de arriba de la pantalla
     nint ventana; // la del botón sobre el que está el ratón
     Rectangle boton;
     long desde, fuera;
     Point ultimo;
+    bool enFila; // una casilla al lado de otra, bajo la barra de Windows; si no, una bajo otra
     bool bloqueado, zoomInicial, claro;
     (int Casilla, Esquina? Hueco)? encima;
     Sitio? actual; // el sitio de la ventana al abrir el panel
@@ -62,6 +67,11 @@ internal sealed class PanelAcople : FormaFlotante
 
     void Vigilar()
     {
+        if (arrastrada != 0)
+        {
+            return; // lo lleva la guía
+        }
+
         var p = Cursor.Position;
         bool quieto = p == ultimo;
         ultimo = p;
@@ -138,19 +148,142 @@ internal sealed class PanelAcople : FormaFlotante
 
     void Mostrar(Rectangle? menu)
     {
-        claro = TemaClaro();
-        _ = Handle;
-        Location = boton.Location; // primero al monitor correcto, para leer su escala
-        actual = grupos.SitioDe(ventana);
-        modos = Distribuciones.Para(actual?.Vecinas ?? Sesion.EsquinasLlenas);
+        Preparar(ventana, boton.Location);
+        enFila = false;
         int w = E(128), alto = E(Margen) + (modos.Count * E(AltoCasilla + Margen));
         var area = PantallasWinForms.En(boton.Location).Area;
         var (x, y) = menu is { } r ? AlLadoDelMenu(r, w, area) : (Math.Clamp(boton.X + 16 - (w / 2), area.Left, area.Right - w), boton.Bottom);
         y = Math.Max(area.Top, Math.Min(y, area.Bottom - alto));
         Bounds = new Rectangle(x, y, w, alto);
-        encima = null;
         Aparecer(y);
         Invalidate();
+    }
+
+    void Preparar(nint h, Point donde)
+    {
+        claro = TemaClaro();
+        _ = Handle;
+        Location = donde; // primero al monitor correcto, para leer su escala
+        actual = grupos.SitioDe(h);
+        modos = Distribuciones.Para(actual?.Vecinas ?? Sesion.EsquinasLlenas);
+        encima = null;
+    }
+
+    // ---- al arrastrar una ventana a la parte de arriba
+
+    const int EsperaArriba = 200, FranjaArriba = 24, MedioAncho = 420; // la zona en la que Windows abre su barra
+    const int BajoLaBarra = 160; // lo que ocupa esa barra, si no se la encuentra
+
+    /// <summary>
+    /// El usuario lleva la ventana por <paramref name="p"/>. Arriba, en el centro, sale el panel bajo la barra de Windows. Mientras se arrastra
+    /// el ratón es de la otra aplicación: aquí no llegan sus mensajes, así que se mira dónde está.
+    /// </summary>
+    /// <returns>Lo que se elegiría al soltar ahí, o null.</returns>
+    public Destino? Arrastrar(nint h, Point p, Pantalla pantalla)
+    {
+        if (!Activo)
+        {
+            return null;
+        }
+
+        if (arrastrada == 0)
+        {
+            Cerrar();
+            arrastrada = h;
+        }
+
+        if (!Visible)
+        {
+            Asomar(p, pantalla.Area);
+            return null;
+        }
+
+        SeguirArriba(p, pantalla.Area);
+        return encima is { } n ? new Destino(pantalla, modos[n.Casilla], n.Hueco) : null;
+    }
+
+    /// <summary>Se abre cuando el ratón lleva un momento arriba: a la vez que la barra de Windows.</summary>
+    void Asomar(Point p, Rectangle area)
+    {
+        long ahora = Environment.TickCount64;
+        if (!EnLaFranja(p, area))
+        {
+            desde = 0;
+        }
+        else if (desde == 0)
+        {
+            desde = ahora;
+        }
+        else if (ahora - desde >= EsperaArriba)
+        {
+            MostrarArriba(p, area);
+        }
+    }
+
+    void SeguirArriba(Point p, Rectangle area)
+    {
+        long ahora = Environment.TickCount64;
+        if (Cerca(p, area))
+        {
+            fuera = 0;
+        }
+        else if (fuera == 0)
+        {
+            fuera = ahora;
+        }
+        else if (ahora - fuera > MargenCierre)
+        {
+            Ocultar();
+            return;
+        }
+
+        Senalar(Bounds.Contains(p) ? Trozo(PointToClient(p)) : null);
+    }
+
+    /// <summary>La ha soltado.</summary>
+    public void TerminarArrastre()
+    {
+        if (arrastrada != 0)
+        {
+            Ocultar();
+            arrastrada = 0;
+        }
+    }
+
+    void Ocultar()
+    {
+        Cerrar();
+        desde = 0;
+    }
+
+    bool EnLaFranja(Point p, Rectangle area) =>
+        area.Contains(p) && p.Y < area.Top + E(FranjaArriba) && Math.Abs(p.X - Rectangulos.Medio(area).X) <= E(MedioAncho);
+
+    /// <summary>En el panel o de camino a él, cruzando la barra de Windows.</summary>
+    bool Cerca(Point p, Rectangle area)
+    {
+        int medio = Math.Max(Width / 2, E(MedioAncho)), x = Rectangulos.Medio(area).X;
+        return Rectangle.FromLTRB(x - medio, area.Top, x + medio, Bottom + E(Margen)).Contains(p);
+    }
+
+    void MostrarArriba(Point p, Rectangle area)
+    {
+        Preparar(arrastrada, p);
+        enFila = true;
+        int w = E(Margen) + (modos.Count * E(AnchoCasilla + Margen)), alto = E(AltoCasilla + (2 * Margen));
+        int y = Win32.BarraAcople(area) is { } barra ? barra.Bottom + E(Margen) : area.Top + E(BajoLaBarra);
+        Bounds = new Rectangle(Rectangulos.Medio(area).X - (w / 2), y, w, alto);
+        Aparecer(y);
+        Invalidate();
+    }
+
+    void Senalar((int Casilla, Esquina? Hueco)? n)
+    {
+        if (n != encima)
+        {
+            encima = n;
+            Invalidate();
+        }
     }
 
     /// <summary>Como el menú de diseños de Windows: aparece fundiéndose y subiendo un poco. Sin animaciones en Windows, de golpe.</summary>
@@ -199,11 +332,17 @@ internal sealed class PanelAcople : FormaFlotante
     int E(int v) => v * DeviceDpi / 96;
 
     // Sin rótulos: la propia forma dice qué distribución es.
-    const int Margen = 8, AltoCasilla = 70;
+    const int Margen = 8, AltoCasilla = 70, AnchoCasilla = 112;
 
     Rectangle Casilla(int i)
     {
-        int m = E(Margen), h = (Height - ((modos.Count + 1) * m)) / modos.Count;
+        int m = E(Margen);
+        if (enFila)
+        {
+            return new Rectangle(m + (i * E(AnchoCasilla + Margen)), m, E(AnchoCasilla), Height - (2 * m));
+        }
+
+        int h = (Height - ((modos.Count + 1) * m)) / modos.Count;
         return new Rectangle(m, m + (i * (h + m)), Width - (2 * m), h);
     }
 
@@ -230,23 +369,23 @@ internal sealed class PanelAcople : FormaFlotante
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        var n = Trozo(e.Location);
-        if (n != encima)
+        if (arrastrada == 0)
         {
-            encima = n;
-            Invalidate();
+            Senalar(Trozo(e.Location));
         }
     }
 
     protected override void OnMouseLeave(EventArgs e)
     {
-        encima = null;
-        Invalidate();
+        if (arrastrada == 0)
+        {
+            Senalar(null);
+        }
     }
 
     protected override void OnMouseUp(MouseEventArgs e)
     {
-        if (Trozo(e.Location) is not { } n || e.Button != MouseButtons.Left)
+        if (arrastrada != 0 || Trozo(e.Location) is not { } n || e.Button != MouseButtons.Left)
         {
             return;
         }

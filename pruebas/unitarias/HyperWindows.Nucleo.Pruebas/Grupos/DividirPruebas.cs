@@ -92,9 +92,9 @@ public class DividirPruebas
         using (b)
         {
             b.Acciones.Dividir(c, Divisor.MedioIzq, 258);
-            Assert.Equal(258, b.E[esq[0]].Marco.Bottom); // arriba a la izquierda
-            Assert.Equal(258, b.E[esq[3]].Marco.Top);    // abajo a la izquierda
-            Assert.Equal(516, b.E[esq[1]].Marco.Bottom); // la otra columna, igual
+            Assert.Equal(254, b.E[esq[0]].Marco.Bottom); // arriba a la izquierda
+            Assert.Equal(262, b.E[esq[3]].Marco.Top);    // abajo a la izquierda
+            Assert.Equal(512, b.E[esq[1]].Marco.Bottom); // la otra columna, igual
         }
     }
 

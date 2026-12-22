@@ -6,25 +6,27 @@ using Temporizador = System.Windows.Forms.Timer;
 
 namespace HyperWindows;
 
-/// <summary>Mientras se arrastra una ventana, ilumina el hueco de la estructura en el que va a caer.</summary>
+/// <summary>
+/// Mientras se arrastra una ventana con Mayús, ilumina el hueco de la estructura en el que va a caer. Sin Mayús, arrastrar es cosa de
+/// Windows, salvo que se suelte en el panel que sale arriba.
+/// </summary>
 internal sealed class Guia : FormaFlotante, IGuia
 {
-    const int SalirDelCentro = 100; // cuánto hay que alejarse para que mover la central no sea solo recolocarla
-
     readonly IConsultaGrupos grupos;
     readonly IVentanas ventanas;
     readonly Distribucion distribucion;
+    readonly PanelAcople panel;
     readonly Temporizador reloj = new() { Interval = 30 };
     nint ventana;
-    Rectangle inicio, anterior;
+    Rectangle anterior;
     bool mueve; // la lleva de un lado a otro, no la está estirando
     string clave = "";
     Destino? destino;
 
-    public Guia(IConsultaGrupos grupos, IVentanas ventanas, Distribucion distribucion)
+    public Guia(IConsultaGrupos grupos, IVentanas ventanas, Distribucion distribucion, PanelAcople panel)
         : base("HyperWindows.Guia", Estilos.NoActiva | Estilos.Herramienta | Estilos.Encima | Estilos.PorCapas | Estilos.Transparente)
     {
-        (this.grupos, this.ventanas, this.distribucion) = (grupos, ventanas, distribucion);
+        (this.grupos, this.ventanas, this.distribucion, this.panel) = (grupos, ventanas, distribucion, panel);
         BackColor = SystemColors.Highlight;
         Opacity = 0.35;
         reloj.Tick += (_, _) => Mirar();
@@ -35,13 +37,13 @@ internal sealed class Guia : FormaFlotante, IGuia
 
     public void Empezar(nint h)
     {
-        if (!Activa || !ventanas.Gestionable(h))
+        if ((!Activa && !panel.Activo) || !ventanas.Gestionable(h))
         {
             return;
         }
 
         ventana = h;
-        inicio = anterior = Win32.Marco(h);
+        anterior = Win32.Marco(h);
         mueve = false;
         destino = null;
         reloj.Start();
@@ -58,6 +60,7 @@ internal sealed class Guia : FormaFlotante, IGuia
         Mirar();
         reloj.Stop();
         var d = destino;
+        panel.TerminarArrastre();
         Quitar();
         ventana = 0;
         return d;
@@ -78,6 +81,7 @@ internal sealed class Guia : FormaFlotante, IGuia
         if (!Win32.IsWindow(ventana))
         {
             reloj.Stop();
+            panel.TerminarArrastre();
             Quitar();
             return;
         }
@@ -92,35 +96,33 @@ internal sealed class Guia : FormaFlotante, IGuia
 
         var p = Cursor.Position;
         var pantalla = PantallasWinForms.En(p);
-        var g = grupos.Estructura(pantalla, ventana);
-        if (!Ofrecer(p, pantalla, g))
+        if (panel.Arrastrar(ventana, p, pantalla) is { } elegido)
         {
             Quitar();
-            return;
+            destino = elegido;
         }
-
-        Iluminar(p, pantalla, g);
-    }
-
-    /// <summary>
-    /// Las del grupo se guían solas, y una de fuera también si al grupo le caben más. Con el grupo completo, solo con Mayús,
-    /// para no estorbar al moverla por la pantalla.
-    /// Con Ctrl no se guía nada, y la central no se guía hasta que se aleja de donde estaba.
-    /// </summary>
-    bool Ofrecer(Point p, Pantalla pantalla, Estructura g)
-    {
-        bool mayus = ModifierKeys.HasFlag(Keys.Shift);
-        if (ModifierKeys.HasFlag(Keys.Control) || !pantalla.Area.Contains(p) || (!g.DelGrupo && !g.Entra && !mayus))
+        else if (Activa && ModifierKeys.HasFlag(Keys.Shift) && pantalla.Area.Contains(p))
         {
-            return false;
+            Iluminar(p, pantalla, grupos.Estructura(pantalla, ventana));
         }
-
-        return !g.EsCentro || mayus || !Rectangle.Inflate(inicio, SalirDelCentro, SalirDelCentro).Contains(p);
+        else
+        {
+            Quitar();
+        }
     }
 
+    /// <summary>Con Ctrl, además de Mayús, sustituye a la que haya en vez de compartir la esquina con ella.</summary>
     void Iluminar(Point p, Pantalla pantalla, Estructura g)
     {
         Esquina? e = null;
+        bool ctrl = ModifierKeys.HasFlag(Keys.Control), sustituye = g.Completo && ctrl;
+        if (!ctrl && g.LibreEn(p) is { } libre)
+        {
+            destino = new Destino(pantalla, null, null, Hueco: libre);
+            Ensenar(libre, g.Centro, false);
+            return;
+        }
+
         var hueco = g.Centro;
         if (!g.Centro.Contains(p))
         {
@@ -128,14 +130,20 @@ internal sealed class Guia : FormaFlotante, IGuia
             e = Esquinas.Todas.Where(x => Distribuciones.Puestos(g.Modo)?.Contains(x) ?? true)
                 .MinBy(x => Rectangulos.Hasta(p, distribucion.Region(x, pantalla.Area, g.Centro, g.Modo, g.Divisiones)));
             hueco = distribucion.Region(e.Value, pantalla.Area, g.Centro, g.Modo, g.Divisiones);
+            hueco = sustituye ? hueco : g.Parte(e.Value, hueco, distribucion.Separacion);
         }
 
-        destino = new Destino(pantalla, g.Entra ? null : g.Modo, e);
-        var nueva = $"{hueco}{g.Centro}{e}";
+        destino = new Destino(pantalla, g.Entra ? null : g.Modo, e, sustituye);
+        Ensenar(hueco, g.Centro, e != null);
+    }
+
+    void Ensenar(Rectangle hueco, Rectangle centro, bool esquina)
+    {
+        var nueva = $"{hueco}{centro}{esquina}";
         if (nueva != clave)
         {
             clave = nueva;
-            Dar(hueco, g.Centro, e != null);
+            Dar(hueco, centro, esquina);
         }
 
         if (!Visible)

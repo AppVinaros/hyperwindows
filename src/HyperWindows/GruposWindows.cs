@@ -14,7 +14,7 @@ namespace HyperWindows;
 /// Experimental: mete cada grupo completo también en un grupo de Windows, el que se ve al pasar el ratón por la barra de tareas.
 /// Cuando un grupo se forma o cambia y se queda quieto, lanza un proceso aparte (<c>--acoplar</c>) que se lo pide a Windows.
 /// </summary>
-internal sealed class GruposWindows(IConsultaGrupos consulta, IPantallas pantallas) : IDisposable
+internal sealed class GruposWindows(IConsultaGrupos consulta, IPantallas pantallas, EstadoGrupos estado) : IDisposable
 {
     const int Quieto = 2; // segundos sin cambios antes de acoplar, para no hacerlo a mitad de un arrastre
 
@@ -31,6 +31,7 @@ internal sealed class GruposWindows(IConsultaGrupos consulta, IPantallas pantall
         {
             preparado = true;
             reloj.Tick += (_, _) => Revisar();
+            estado.Acoplando = () => enCurso is { HasExited: false };
         }
 
         hechos.Clear();

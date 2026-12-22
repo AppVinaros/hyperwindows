@@ -76,10 +76,10 @@ public class DistribucionesPruebas
     public void En_columnas_solo_se_reparte_la_misma_columna()
     {
         var dos = Con(Esquina.ArribaIzq, Esquina.AbajoDer);
-        Assert.Equal(Rectangle.FromLTRB(0, 0, 480, 1032), Region(Esquina.ArribaIzq, Modo.Columnas, dos));
-        Assert.Equal(Rectangle.FromLTRB(1440, 0, 1920, 1032), Region(Esquina.AbajoDer, Modo.Columnas, dos));
+        Assert.Equal(Rectangle.FromLTRB(0, 0, 472, 1032), Region(Esquina.ArribaIzq, Modo.Columnas, dos));
+        Assert.Equal(Rectangle.FromLTRB(1448, 0, 1920, 1032), Region(Esquina.AbajoDer, Modo.Columnas, dos));
         var mismoLado = Con(Esquina.ArribaIzq, Esquina.AbajoIzq);
-        Assert.Equal(Rectangle.FromLTRB(0, 0, 480, 516), Region(Esquina.ArribaIzq, Modo.Columnas, mismoLado));
+        Assert.Equal(Rectangle.FromLTRB(0, 0, 472, 512), Region(Esquina.ArribaIzq, Modo.Columnas, mismoLado));
     }
 
     [Fact]

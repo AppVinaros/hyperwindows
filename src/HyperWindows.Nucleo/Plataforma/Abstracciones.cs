@@ -83,8 +83,11 @@ public interface IOrdenVentanas
 public interface IFormas
 {
     /// <summary>Quita a la ventana el hueco (en coordenadas de pantalla). Vacío: vuelve a ser rectangular.</summary>
+    /// <param name="h">Ventana.</param>
+    /// <param name="hueco">Lo que se quita.</param>
+    /// <param name="radio">Redondeo de las esquinas del hueco.</param>
     /// <returns>False si la aplicación no responde y hay que reintentarlo.</returns>
-    bool Recortar(nint h, Rectangle hueco);
+    bool Recortar(nint h, Rectangle hueco, int radio);
 
     /// <summary>Deja dicho en la ventana qué central la corta y con qué separación. Con <paramref name="centro"/> 0 se borra.</summary>
     void MarcarCorte(nint h, nint centro, int separacion);

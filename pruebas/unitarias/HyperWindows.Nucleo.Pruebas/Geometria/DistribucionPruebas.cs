@@ -52,10 +52,10 @@ public class DistribucionPruebas
     public void Molinete_cada_brazo_llega_hasta_la_central()
     {
         var d = new Distribucion();
-        Assert.Equal(Rectangle.FromLTRB(0, 0, 1440, 258), d.Region(Esquina.ArribaIzq, Area, Habitual, Modo.Molinete));
-        Assert.Equal(Rectangle.FromLTRB(1440, 0, 1920, 774), d.Region(Esquina.ArribaDer, Area, Habitual, Modo.Molinete));
-        Assert.Equal(Rectangle.FromLTRB(480, 774, 1920, 1032), d.Region(Esquina.AbajoDer, Area, Habitual, Modo.Molinete));
-        Assert.Equal(Rectangle.FromLTRB(0, 258, 480, 1032), d.Region(Esquina.AbajoIzq, Area, Habitual, Modo.Molinete));
+        Assert.Equal(Rectangle.FromLTRB(0, 0, 1440, 250), d.Region(Esquina.ArribaIzq, Area, Habitual, Modo.Molinete));
+        Assert.Equal(Rectangle.FromLTRB(1448, 0, 1920, 774), d.Region(Esquina.ArribaDer, Area, Habitual, Modo.Molinete));
+        Assert.Equal(Rectangle.FromLTRB(480, 782, 1920, 1032), d.Region(Esquina.AbajoDer, Area, Habitual, Modo.Molinete));
+        Assert.Equal(Rectangle.FromLTRB(0, 258, 472, 1032), d.Region(Esquina.AbajoIzq, Area, Habitual, Modo.Molinete));
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public class DistribucionPruebas
     {
         var grande = new Rectangle(100, 50, 1720, 932);
         var r = new Distribucion().Region(Esquina.AbajoIzq, Area, grande, Modo.Molinete);
-        Assert.Equal(Rectangle.FromLTRB(0, Distribucion.AltoMin, Distribucion.AnchoMin, 1032), r);
+        Assert.Equal(Rectangle.FromLTRB(0, Distribucion.AltoMin + 8, Distribucion.AnchoMin, 1032), r);
     }
 
     [Fact]
@@ -71,8 +71,8 @@ public class DistribucionPruebas
     {
         var pegada = Rectangle.FromLTRB(1300, 600, 1920, 1032);
         var d = new Distribucion();
-        Assert.Equal(Rectangle.FromLTRB(0, 0, 1920 - Distribucion.AnchoMin, 600), d.Region(Esquina.ArribaIzq, Area, pegada, Modo.Molinete));
-        Assert.Equal(Rectangle.FromLTRB(1920 - Distribucion.AnchoMin, 0, 1920, 1032 - Distribucion.AltoMin), d.Region(Esquina.ArribaDer, Area, pegada, Modo.Molinete));
+        Assert.Equal(Rectangle.FromLTRB(0, 0, 1920 - Distribucion.AnchoMin - 8, 592), d.Region(Esquina.ArribaIzq, Area, pegada, Modo.Molinete));
+        Assert.Equal(Rectangle.FromLTRB(1920 - Distribucion.AnchoMin, 0, 1920, 1032 - Distribucion.AltoMin - 8), d.Region(Esquina.ArribaDer, Area, pegada, Modo.Molinete));
         Assert.Equal(Rectangle.FromLTRB(1300, 1032 - Distribucion.AltoMin, 1920, 1032), d.Region(Esquina.AbajoDer, Area, pegada, Modo.Molinete));
     }
 
@@ -81,18 +81,18 @@ public class DistribucionPruebas
     {
         var pegada = Rectangle.FromLTRB(1300, 200, 1920, 800);
         var d = new Distribucion();
-        Assert.Equal(Rectangle.FromLTRB(1920 - Distribucion.AnchoMin, 0, 1920, 516), d.Region(Esquina.ArribaDer, Area, pegada, Modo.Columnas));
-        Assert.Equal(Rectangle.FromLTRB(0, 516, 1300, 1032), d.Region(Esquina.AbajoIzq, Area, pegada, Modo.Columnas));
+        Assert.Equal(Rectangle.FromLTRB(1920 - Distribucion.AnchoMin, 0, 1920, 512), d.Region(Esquina.ArribaDer, Area, pegada, Modo.Columnas));
+        Assert.Equal(Rectangle.FromLTRB(0, 520, 1292, 1032), d.Region(Esquina.AbajoIzq, Area, pegada, Modo.Columnas));
     }
 
     [Fact]
     public void Columnas_dos_a_cada_lado()
     {
         var d = new Distribucion();
-        Assert.Equal(Rectangle.FromLTRB(0, 0, 480, 516), d.Region(Esquina.ArribaIzq, Area, Habitual, Modo.Columnas));
-        Assert.Equal(Rectangle.FromLTRB(0, 516, 480, 1032), d.Region(Esquina.AbajoIzq, Area, Habitual, Modo.Columnas));
-        Assert.Equal(Rectangle.FromLTRB(1440, 0, 1920, 516), d.Region(Esquina.ArribaDer, Area, Habitual, Modo.Columnas));
-        Assert.Equal(Rectangle.FromLTRB(1440, 516, 1920, 1032), d.Region(Esquina.AbajoDer, Area, Habitual, Modo.Columnas));
+        Assert.Equal(Rectangle.FromLTRB(0, 0, 472, 512), d.Region(Esquina.ArribaIzq, Area, Habitual, Modo.Columnas));
+        Assert.Equal(Rectangle.FromLTRB(0, 520, 472, 1032), d.Region(Esquina.AbajoIzq, Area, Habitual, Modo.Columnas));
+        Assert.Equal(Rectangle.FromLTRB(1448, 0, 1920, 512), d.Region(Esquina.ArribaDer, Area, Habitual, Modo.Columnas));
+        Assert.Equal(Rectangle.FromLTRB(1448, 520, 1920, 1032), d.Region(Esquina.AbajoDer, Area, Habitual, Modo.Columnas));
     }
 
     [Fact]

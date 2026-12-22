@@ -57,8 +57,8 @@ public class MenosVentanasPruebas
         Assert.Equal(1032, b.E[esq[2]].Marco.Height); // sola en su columna: entera
 
         Cerrar(b, esq[2]); // quedan las dos de la izquierda: una pasa a la derecha
-        Assert.Equal(R(0, 0, 480, 1032), b.E[esq[0]].Marco);
-        Assert.Equal(R(1440, 0, 1920, 1032), b.E[esq[3]].Marco);
+        Assert.Equal(R(0, 0, 472, 1032), b.E[esq[0]].Marco);
+        Assert.Equal(R(1448, 0, 1920, 1032), b.E[esq[3]].Marco);
 
         Cerrar(b, esq[3]);
         Assert.Equal(Modo.AlLado, b.Sesion!.Modo);

@@ -54,7 +54,7 @@ public sealed class Acciones(
     }
 
     /// <inheritdoc/>
-    public void ColocarEn(nint h, Pantalla p, Modo? modo, Esquina? e)
+    public void ColocarEn(nint h, Pantalla p, Modo? modo, Esquina? e, bool sustituye = false)
     {
         if (!ventanas.Gestionable(h))
         {
@@ -62,11 +62,7 @@ public sealed class Acciones(
         }
 
         Preparar(h);
-        foreach (var o in estado.Sesiones.Where(x => x.Monitor != p.Nombre).ToList())
-        {
-            Sacar(o, h);
-        }
-
+        SacarDeOtros(h, p);
         var s = estado.DeMonitor(p.Nombre) ?? Formar(h, p, modo ?? estado.Modo, e);
         if (s == null)
         {
@@ -80,7 +76,7 @@ public sealed class Acciones(
 
         if (e is { } esquina)
         {
-            if (AEsquina(s, h, esquina, p.Area))
+            if (AEsquina(s, h, esquina, p.Area, sustituye))
             {
                 colocador.Colocar(s);
             }
@@ -95,9 +91,36 @@ public sealed class Acciones(
         }
     }
 
+    /// <inheritdoc/>
+    public void Rellenar(nint h, Pantalla p, Rectangle hueco)
+    {
+        if (!ventanas.Gestionable(h) || estado.DeMonitor(p.Nombre) is not { } s || s.Centro == h || (s.Miembro(h) == null && !s.CabeOtra))
+        {
+            return;
+        }
+
+        Preparar(h);
+        SacarDeOtros(h, p);
+        s.Rellenar(h, hueco, p.Area);
+        colocador.Colocar(s);
+    }
+
+    void SacarDeOtros(nint h, Pantalla p)
+    {
+        foreach (var o in estado.Sesiones.Where(x => x.Monitor != p.Nombre).ToList())
+        {
+            Sacar(o, h);
+        }
+    }
+
     /// <summary>Lo que se elige en el panel vale para los grupos con ese número de ventanas, contando con la que se coloca.</summary>
     void Preferir(Sesion s, nint h, Modo modo)
     {
+        if (s.Rellena && modo == s.Modo)
+        {
+            return; // la guía repite la del grupo: no la ha elegido para ese número
+        }
+
         int n = s.Miembros.Count + (s.Contiene(h) ? 0 : 1);
         estado.Preferir(n, modo == s.Modo ? modo : Distribuciones.Adaptar(modo, n)); // la del grupo no la ha elegido ahora: si no vale, no se apunta
         s.Modo = estado.ModoPara(s.Miembros.Count);
@@ -164,7 +187,7 @@ public sealed class Acciones(
     }
 
     /// <summary>Lleva la ventana a una esquina del grupo. Devuelve si hay que recolocar.</summary>
-    bool AEsquina(Sesion s, nint h, Esquina e, Rectangle area)
+    bool AEsquina(Sesion s, nint h, Esquina e, Rectangle area, bool sustituye)
     {
         var otro = s.Miembros.FirstOrDefault(m => m.Esquina == e && m.Ventana != h);
         if (s.Centro == h)
@@ -179,7 +202,7 @@ public sealed class Acciones(
         else
         {
             s.Libre = LibreAlCrecer(s, area);
-            Entrar(s, h, otro, e, area);
+            Entrar(s, h, sustituye || !s.CabeOtra || s.Incompleta ? otro : null, e, area);
         }
 
         return true;
@@ -200,7 +223,10 @@ public sealed class Acciones(
         return true;
     }
 
-    /// <summary>Llega una de fuera: la que estaba pasa a una esquina libre o, si no hay, se queda detrás.</summary>
+    /// <summary>
+    /// Llega una de fuera: la que estaba (<paramref name="otro"/>) pasa a una esquina libre o, si no hay, sale del grupo y se queda detrás.
+    /// Null: no hay ninguna, o comparten la esquina (ver <see cref="Sesion.Equilibrar"/>).
+    /// </summary>
     static void Entrar(Sesion s, nint h, Miembro? otro, Esquina e, Rectangle area)
     {
         Rectangle? forma = null;

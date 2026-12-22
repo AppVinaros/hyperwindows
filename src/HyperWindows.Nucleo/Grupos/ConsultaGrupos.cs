@@ -1,3 +1,4 @@
+using System.Drawing;
 using HyperWindows.Nucleo.Geometria;
 using HyperWindows.Nucleo.Plataforma;
 
@@ -22,18 +23,36 @@ public sealed class ConsultaGrupos(EstadoGrupos estado, IVentanas ventanas, IPan
         var s = estado.DeMonitor(p.Nombre);
         if (s == null)
         {
-            return new Estructura(estado.Modo, Rectangulos.CentroHabitual(p.Area), false, false);
+            return new Estructura(estado.Modo, Rectangulos.CentroHabitual(p.Area));
         }
 
         if (s.Incompleta && !s.Contiene(h))
         {
             var modo = estado.ModoPara(s.Miembros.Count + 1);
-            return new Estructura(modo, Rectangulos.Centro(p.Area, Acciones.LibreAlCrecer(s, p.Area), modo, s.Ocupadas), false, false, s.Divisiones, Entra: true);
+            return new Estructura(modo, Rectangulos.Centro(p.Area, Acciones.LibreAlCrecer(s, p.Area), modo, s.Ocupadas), s.Divisiones, Entra: true, Libres: LibresPara(s, p, h));
         }
 
-        // Con el grupo incompleto, a las suyas la guía no se les ofrece sola: así se pueden sacar o acoplar con Windows.
-        bool guiada = !s.Incompleta && s.Contiene(h);
-        return new Estructura(s.Modo, Rectangulos.Centro(p.Area, s.Libre, s.Modo, s.Ocupadas), guiada, s.Centro == h, s.Divisiones);
+        if (s.CabeOtra && !s.Contiene(h))
+        {
+            var cuantas = Esquinas.Todas.ToDictionary(e => e, e => s.Miembros.Count(m => m.Esquina == e));
+            var modo = estado.ModoPara(s.Miembros.Count + 1);
+            return new Estructura(modo, Rectangulos.Centro(p.Area, s.Libre, modo, s.Ocupadas), s.Divisiones, Entra: true, cuantas, LibresPara(s, p, h));
+        }
+
+        return new Estructura(s.Modo, Rectangulos.Centro(p.Area, s.Libre, s.Modo, s.Ocupadas), s.Divisiones, Libres: s.Miembro(h) == null ? null : LibresPara(s, p, h));
+    }
+
+    /// <summary>Los huecos donde cabe la ventana. Con alguna minimizada, ninguno: al volver no tendría sitio.</summary>
+    IReadOnlyList<Rectangle> LibresPara(Sesion s, Pantalla p, nint h)
+    {
+        if (s.Miembros.Any(m => ventanas.Minimizada(m.Ventana)))
+        {
+            return [];
+        }
+
+        var m = ventanas.Minimo(h);
+        var minimo = new Size(Math.Max(m.Width, Reajuste.Minimo.Width), Math.Max(m.Height, Reajuste.Minimo.Height));
+        return Huecos.De(p.Area, [.. s.Miembros.Select(x => x.Esperado), s.EsperadoCentro], distribucion.Separacion, minimo);
     }
 
     /// <inheritdoc/>

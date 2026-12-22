@@ -14,7 +14,7 @@ public sealed class Cortes(IVentanas ventanas, IFormas formas, IEspejos espejos,
     public const string AvisoSinEspejo = "No se ha podido adaptar el texto de las terminales; las ventanas sí se adaptan.";
 
     readonly Dictionary<nint, nint> cortes = [];                          // ventana cortada → central que la corta
-    readonly Dictionary<nint, (Size Ventana, Rectangle Hueco)> puestas = []; // forma puesta a cada ventana, relativa a ella
+    readonly Dictionary<nint, (Size Ventana, Rectangle Hueco, int Radio)> puestas = []; // forma puesta a cada ventana, relativa a ella
     readonly Dictionary<nint, Rectangle> vueltas = [];                    // adónde vuelve cada ventana al soltar su grupo
     bool adaptarTexto = true;
 
@@ -116,7 +116,7 @@ public sealed class Cortes(IVentanas ventanas, IFormas formas, IEspejos espejos,
             formas.MarcarCorte(h, 0, 0);
             if (puestas.ContainsKey(h))
             {
-                formas.Recortar(h, Rectangle.Empty);
+                formas.Recortar(h, Rectangle.Empty, 0);
             }
         }
 
@@ -132,8 +132,8 @@ public sealed class Cortes(IVentanas ventanas, IFormas formas, IEspejos espejos,
         {
             var w = ventanas.Exterior(h);
             var hueco = Hueco(h, centro, w);
-            var forma = hueco.IsEmpty ? default : (w.Size, new Rectangle(hueco.X - w.X, hueco.Y - w.Y, hueco.Width, hueco.Height));
-            if (puestas.GetValueOrDefault(h) != forma && formas.Recortar(h, hueco))
+            var forma = hueco.IsEmpty ? default : (w.Size, new Rectangle(hueco.X - w.X, hueco.Y - w.Y, hueco.Width, hueco.Height), distribucion.RadioCorte);
+            if (puestas.GetValueOrDefault(h) != forma && formas.Recortar(h, hueco, distribucion.RadioCorte))
             {
                 puestas[h] = forma;
             }

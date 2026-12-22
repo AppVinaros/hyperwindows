@@ -55,7 +55,7 @@ public sealed class CrecerPruebas
 
         Assert.Equal(modo, b.Sesion!.Modo);
         Assert.Equal(4, b.Sesion.Ocupadas.Count);
-        Assert.False(b.Consulta.Estructura(b.E.Principal, 12345).Entra); // completo: ya no se guía sola
+        Assert.True(b.Consulta.Estructura(b.E.Principal, 12345) is { Entra: true, Completo: true }); // completo, pero caben más
     }
 
     [Fact]
@@ -83,8 +83,8 @@ public sealed class CrecerPruebas
         var (_, vecina) = ConUna(b);
         Meter(b, Esquina.ArribaDer);
         var nueva = Meter(b, Esquina.ArribaIzq);
-        Assert.Equal(R(0, 0, 480, 516), b.E[nueva].Marco);
-        Assert.Equal(R(0, 516, 480, 1032), b.E[vecina].Marco);
+        Assert.Equal(R(0, 0, 472, 512), b.E[nueva].Marco);
+        Assert.Equal(R(0, 520, 472, 1032), b.E[vecina].Marco);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class CrecerPruebas
         b.Acciones.TerminarEstirar(c);
         b.Esperar();
         Meter(b, alCentro ? null : Esquina.ArribaDer);
-        Assert.Equal(R(320, 0, 1600, 1032), b.E[b.Sesion!.Centro].Marco);
+        Assert.Equal(R(328, 0, 1592, 1032), b.E[b.Sesion!.Centro].Marco);
         Assert.Equal(alCentro, b.Sesion.Centro != c);
         Assert.All(b.Sesion.Miembros, m => Assert.Equal(320, b.E[m.Ventana].Marco.Width));
     }

@@ -32,6 +32,9 @@ public sealed class Sesion
     /// <summary>Número de esquinas: con menos ventanas el grupo está incompleto.</summary>
     public const int EsquinasLlenas = 4;
 
+    /// <summary>Las que caben alrededor de la central: dos por esquina.</summary>
+    public const int Maximo = 8;
+
     /// <summary>Nombre del monitor del grupo. Hay como mucho un grupo por monitor.</summary>
     public required string Monitor { get; init; }
 
@@ -61,10 +64,35 @@ public sealed class Sesion
     /// <summary>¿Ha dado el usuario su forma a alguna ventana?</summary>
     public bool TieneFormas => CentroPropio != null || Miembros.Any(m => m.Propio != null);
 
+    /// <summary>¿Ha metido el usuario una ventana en un hueco? Entonces cada una se queda como está y la distribución no cambia.</summary>
+    public bool Rellena { get; private set; }
+
+    /// <summary>La ventana ocupa justo ese hueco, y las demás se quedan con el tamaño que tienen.</summary>
+    public void Rellenar(nint h, Rectangle hueco, Rectangle area)
+    {
+        CentroPropio = EsperadoCentro;
+        foreach (var m in Miembros)
+        {
+            m.Propio = m.Esperado;
+        }
+
+        if (Miembro(h) is not { } suya)
+        {
+            var e = Esquinas.Todas.MinBy(x => Rectangulos.Distancia(Rectangulos.Medio(hueco), Rectangulos.Medio(Rectangulos.Cuadrante(x, area))));
+            suya = new Miembro { Ventana = h, Esquina = e, Original = Rectangulos.Cuadrante(e, area) };
+            Miembros.Add(suya);
+        }
+
+        suya.Propio = hueco;
+        FormasDe = (area, Miembros.Count);
+        Rellena = true;
+    }
+
     /// <summary>Todas vuelven a ir donde diga la distribución.</summary>
     public void OlvidarFormas()
     {
         CentroPropio = null;
+        Rellena = false;
         foreach (var m in Miembros)
         {
             m.Propio = null;
@@ -105,11 +133,55 @@ public sealed class Sesion
     /// <summary>Con menos de cuatro ventanas no hay esquinas que llenar: lo que el usuario coloque con Windows (o a mano) se respeta.</summary>
     public bool Incompleta => Miembros.Count < EsquinasLlenas;
 
+    /// <summary>¿Hay más ventanas que esquinas? Entonces algunas comparten esquina.</summary>
+    public bool Compartida => Miembros.Count > EsquinasLlenas;
+
+    /// <summary>¿Le cabe otra ventana sin quitar ninguna?</summary>
+    public bool CabeOtra => Miembros.Count < Maximo;
+
+    /// <summary>
+    /// Con cuatro ventanas o más, ninguna esquina se queda vacía ni con dos más que otra: la última de la más llena pasa a la
+    /// más vacía. Mejor no la <paramref name="activa"/>, que es la que el usuario acaba de colocar.
+    /// </summary>
+    public void Equilibrar(nint activa)
+    {
+        if (Incompleta)
+        {
+            return;
+        }
+
+        var porEsquina = Esquinas.Todas.ToDictionary(e => e, e => Miembros.Where(m => m.Esquina == e).ToList());
+        while (true)
+        {
+            var (vacia, pocas) = porEsquina.MinBy(x => x.Value.Count);
+            var muchas = porEsquina.Values.MaxBy(l => l.Count)!;
+            if (muchas.Count - pocas.Count <= 1)
+            {
+                return;
+            }
+
+            var m = muchas.OrderBy(x => x.Ventana == activa).ThenByDescending(muchas.IndexOf).First();
+            muchas.Remove(m);
+            pocas.Add(m);
+            m.Esquina = vacia;
+        }
+    }
+
     /// <summary>Esquinas con alguna ventana: de cuántas sean depende la forma en L (ver <see cref="Formas"/>).</summary>
     public IReadOnlySet<Esquina> Ocupadas => Miembros.Select(m => m.Esquina).ToHashSet();
 
     /// <summary>El miembro de esa ventana, o null.</summary>
     public Miembro? Miembro(nint h) => Miembros.FirstOrDefault(m => m.Ventana == h);
+
+    /// <summary>Al arrastrarla ha dejado de estar acoplada: si al soltarla lo está, es que el usuario la ha acoplado otra vez.</summary>
+    public void Desacoplada(nint h)
+    {
+        CentroYaAcoplado &= Centro != h;
+        if (Miembro(h) is { } m)
+        {
+            m.YaAcoplada = false;
+        }
+    }
 
     /// <summary>¿Es la central o una de las de alrededor?</summary>
     public bool Contiene(nint h) => Centro == h || Miembro(h) != null;

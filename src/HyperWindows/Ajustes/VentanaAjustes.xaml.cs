@@ -27,19 +27,17 @@ internal sealed partial class VentanaAjustes : Window
         ayudaAtajo.Text = AyudaAtajo;
         EnlazarCasillas();
         actualizacion.Preparar(app);
+        bordes.Preparar(app);
         foreach (var (b, m) in new[] { (enL, Modo.EnL), (molinete, Modo.Molinete), (columnas, Modo.Columnas), (filas, Modo.Filas) })
             b.Checked += (_, _) => Cambiar(a => a.ConModoGeneral(m));
         foreach (var (b, e, t) in new[]
         {
-            (verArrastrar, Escena.Arrastrar, "Para mover una ventana que ya está en el grupo. Si el hueco está ocupado, las dos se cambian el sitio."),
-            (verAnadir, Escena.Anadir, "Para meter en el grupo una ventana que no estaba, si hay menos de cuatro alrededor. Con el grupo completo, mantén pulsada Mayús y sustituirá a otra."),
-            (verPanel, Escena.Panel, "Para colocar cualquier ventana sin arrastrarla."),
+            (verArrastrar, Escena.Arrastrar, "Con Mayús pulsada, mueve una ventana que ya está en el grupo. Si el hueco está ocupado, las dos se cambian el sitio."),
+            (verAnadir, Escena.Anadir, "Con Mayús pulsada, mete en el grupo una ventana que no estaba, hasta ocho alrededor. Con Mayús y Ctrl, sustituye a la que haya."),
+            (verPanel, Escena.Panel, "Los mismos dibujos salen al arrastrar una ventana a la parte de arriba de la pantalla: suéltala en el hueco que quieras."),
         })
             b.Checked += (_, _) => { gesto.Text = t; demo.Poner(e); };
         verAnadir.IsChecked = true; // es el que menos se adivina
-        separacion.ValueChanged += (_, _) => Cambiar(a => a with { Separacion = (int)separacion.Value });
-        contorno.SelectionChanged += (_, _) => AlElegirContorno();
-        trazo.SelectionChanged += (_, _) => Cambiar(a => a with { Trazo = (Trazo)trazo.SelectedIndex });
         inicio.Click += (_, _) =>
         {
             try { app.Arranque.Activo = inicio.IsChecked == true; }
@@ -58,56 +56,6 @@ internal sealed partial class VentanaAjustes : Window
     }
 
     void AlCambiar(object? o, EventArgs e) => Pintar();
-
-    // ---- colores
-    /// <summary>«Otro color…» pide el color la primera vez; luego se cambia con la muestra de al lado.</summary>
-    void AlElegirContorno()
-    {
-        if (pintando)
-        {
-            return;
-        }
-
-        var c = (Contorno)contorno.SelectedIndex;
-        if (c == Contorno.Propio && app.Ajustes.Contorno != Contorno.Propio && SelectorColor.Pedir(app.Ajustes.ColorContorno) is { } hex)
-        {
-            Cambiar(a => a with { Contorno = c, ColorContorno = hex });
-            return;
-        }
-
-        Cambiar(a => a with { Contorno = c });
-        Pintar(); // si ha cancelado el color, el desplegable vuelve a lo que había
-    }
-
-    void AlElegirColor(object o, RoutedEventArgs e)
-    {
-        var a = app.Ajustes;
-        if (ReferenceEquals(o, colorContorno) && SelectorColor.Pedir(a.ColorContorno) is { } c)
-        {
-            Cambiar(x => x with { Contorno = Contorno.Propio, ColorContorno = c });
-        }
-        else if (ReferenceEquals(o, colorSeparacion) && SelectorColor.Pedir(SelectorColor.Separacion(a)) is { } s)
-        {
-            Cambiar(x => x with { ColorSeparacion = s });
-        }
-        else if (ReferenceEquals(o, colorBarra) && SelectorColor.Pedir(SelectorColor.Barra(a)) is { } b)
-        {
-            Cambiar(x => x with { ColorBarra = b });
-        }
-    }
-
-    void AlColorDeSerie(object o, RoutedEventArgs e) =>
-        Cambiar(a => ReferenceEquals(o, serieSeparacion) ? a with { ColorSeparacion = null } : a with { ColorBarra = null });
-
-    void PintarColores(Ajustes a)
-    {
-        SelectorColor.Muestra(colorContorno, a.ColorContorno); // siempre el color propio, que es el que cambia
-        SelectorColor.Muestra(colorSeparacion, SelectorColor.Separacion(a));
-        SelectorColor.Muestra(colorBarra, SelectorColor.Barra(a));
-        serieSeparacion.IsEnabled = a.ColorSeparacion != null;
-        serieBarra.IsEnabled = a.ColorBarra != null;
-        trazo.IsEnabled = a.Contorno != Contorno.Ninguno;
-    }
 
     void EnlazarCasillas()
     {
@@ -138,16 +86,12 @@ internal sealed partial class VentanaAjustes : Window
         gruposWindows.IsChecked = a.GruposWindows;
         botonGrupo.IsChecked = a.BotonGrupo;
         actualizacion.Pintar(a);
+        bordes.Pintar(a);
         enL.IsChecked = a.Modo == Modo.EnL;
         molinete.IsChecked = a.Modo == Modo.Molinete;
         columnas.IsChecked = a.Modo == Modo.Columnas;
         filas.IsChecked = a.Modo == Modo.Filas;
-        separacion.Value = a.Separacion;
         demo.Escenario.Modo = a.Modo;
-        separacionTexto.Text = a.Separacion + " px";
-        contorno.SelectedIndex = (int)a.Contorno;
-        trazo.SelectedIndex = (int)a.Trazo;
-        PintarColores(a);
         maquetaInicio.Modo = a.Modo;
         maquetaInicio.Opacity = a.Activo ? 1 : 0.4;
         maquetaInicio.Hueco = m1.Hueco = a.Separacion;
@@ -168,8 +112,8 @@ internal sealed partial class VentanaAjustes : Window
     {
         int n = app.Colocadas;
         var (t, s) = !app.Ajustes.Activo ? ("En pausa", "Tus ventanas se quedan como están.")
-            : n > 0 ? ($"{n} ventanas adaptadas", "Arrastra cualquiera a otro hueco para cambiarla de sitio.")
-            : app.Ajustes.Automatico ? ("Listo", "Pon una ventana en cada esquina y otra en el centro: se adaptarán solas.")
+            : n > 0 ? ($"{n} ventanas adaptadas", "Arrastra cualquiera con Mayús a otro hueco para cambiarla de sitio.")
+            : app.Ajustes.Automatico ? ("Listo", "Pon una ventana en cada esquina y lleva otra al centro con Mayús.")
             : ("Listo", $"Centra una ventana con {app.Nombre(app.Ajustes.AtajoCentrar)} o desde su botón de maximizar.");
         if (estado.Text != t) estado.Text = t;
         if (estadoNota.Text != s) estadoNota.Text = s;

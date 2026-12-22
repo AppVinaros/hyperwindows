@@ -56,9 +56,9 @@ public class DivisionesPruebas
     {
         var d = new Distribucion();
         var div = new Divisiones(null, null, 0.25, null);
-        Assert.Equal(Rectangle.FromLTRB(0, 0, 480, 258), d.Region(Esquina.ArribaIzq, Area, Columna, Modo.Columnas, div));
-        Assert.Equal(Rectangle.FromLTRB(0, 258, 480, 1032), d.Region(Esquina.AbajoIzq, Area, Columna, Modo.Columnas, div));
-        Assert.Equal(Rectangle.FromLTRB(1440, 0, 1920, 516), d.Region(Esquina.ArribaDer, Area, Columna, Modo.Columnas, div));
+        Assert.Equal(Rectangle.FromLTRB(0, 0, 472, 254), d.Region(Esquina.ArribaIzq, Area, Columna, Modo.Columnas, div));
+        Assert.Equal(Rectangle.FromLTRB(0, 262, 472, 1032), d.Region(Esquina.AbajoIzq, Area, Columna, Modo.Columnas, div));
+        Assert.Equal(Rectangle.FromLTRB(1448, 0, 1920, 512), d.Region(Esquina.ArribaDer, Area, Columna, Modo.Columnas, div));
     }
 
     [Theory]

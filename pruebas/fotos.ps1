@@ -49,7 +49,7 @@ Start-Sleep 1
 $h = [F]::Busca('HyperWindows')
 $w = $AE::FromHandle($h)
 $i = 0
-foreach ($s in 'Inicio', 'Distribución', 'Aplicaciones', 'Atajos', 'Acerca de') {
+foreach ($s in 'Inicio', 'Distribución', 'Bordes', 'Aplicaciones', 'Atajos', 'Acerca de') {
   Elegir (Uno $w $s $T::ListItem); Start-Sleep -Milliseconds 500
   [F]::Foto($h, "$Destino\a$i.png"); $i++
 }

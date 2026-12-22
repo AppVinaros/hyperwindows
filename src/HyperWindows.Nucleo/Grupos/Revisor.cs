@@ -12,6 +12,8 @@ public sealed record Movimientos(IReadOnlyCollection<nint> Tocadas, IReadOnlySet
 /// <summary>Tras cada movimiento decide qué ha querido hacer el usuario con el grupo: seguir, cambiar huecos o soltarlo.</summary>
 public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribucion, EstadoGrupos estado, Capas capas, Colocador colocador)
 {
+    const int SinQuerer = 40; // al pulsar el título es fácil moverla un poco
+
     enum Central { Igual, Cambia, Soltada }
 
     /// <summary>Revisa un grupo y lo recoloca si ha cambiado algo.</summary>
@@ -52,8 +54,8 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
             return Central.Igual;
         }
 
-        // Con el grupo a medias, si Windows la acopla es que el usuario quiere colocarla él.
-        if (s.Incompleta && LaHaAcoplado(s.Centro, s.EsperadoCentro, s.CentroYaAcoplado, movimientos))
+        // Si la acopla con Windows es que quiere colocarla él.
+        if (LaHaAcoplado(s.Centro, s.EsperadoCentro, s.CentroYaAcoplado, movimientos))
         {
             estado.Sueltas.Add(s.Centro);
             colocador.Soltar(s);
@@ -215,7 +217,7 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
             return true;
         }
 
-        if (SeQuedaDondeEsta(s, m, movimientos))
+        if (SeQuedaDondeEsta(m, movimientos))
         {
             s.Miembros.Remove(m); // se queda donde la ha puesto
             estado.Sueltas.Add(h);
@@ -239,9 +241,15 @@ public sealed class Revisor(Plataforma.IVentanas ventanas, Distribucion distribu
     bool LaHaEstirado(Miembro m, Movimientos movimientos) =>
         movimientos.Arrastradas.Contains(m.Ventana) && !LaHaAcoplado(m.Ventana, m.Esperado, m.YaAcoplada, movimientos) && Estiramiento.EsEstirada(m.Esperado, ventanas.Marco(m.Ventana));
 
-    /// <summary>Con el grupo a medias, lo que el usuario acopla con Windows o lleva a mano se respeta.</summary>
-    bool SeQuedaDondeEsta(Sesion s, Miembro m, Movimientos movimientos) =>
-        s.Incompleta && (LaHaAcoplado(m.Ventana, m.Esperado, m.YaAcoplada, movimientos) || movimientos.Arrastradas.Contains(m.Ventana));
+    /// <summary>
+    /// Arrastrar es cosa de Windows: donde la acople, o donde la suelte el usuario, ahí se queda, y sale del grupo. Si la coloca la guía
+    /// (con Mayús) no llega aquí. Moverla unos píxeles no es sacarla: vuelve a su sitio.
+    /// </summary>
+    bool SeQuedaDondeEsta(Miembro m, Movimientos movimientos) =>
+        LaHaAcoplado(m.Ventana, m.Esperado, m.YaAcoplada, movimientos) || (movimientos.Arrastradas.Contains(m.Ventana) && !CasiEnSuSitio(m.Esperado, ventanas.Marco(m.Ventana)));
+
+    static bool CasiEnSuSitio(Rectangle antes, Rectangle ahora) =>
+        antes.Size == ahora.Size && Math.Abs(antes.X - ahora.X) <= SinQuerer && Math.Abs(antes.Y - ahora.Y) <= SinQuerer;
 
     /// <summary>
     /// ¿La ha acoplado el usuario con Windows? No si ya lo estaba (los grupos de Windows las acoplan todas) y solo la han estirado:

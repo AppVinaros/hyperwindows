@@ -1,4 +1,5 @@
 using HyperWindows.Nucleo.Geometria;
+using HyperWindows.Nucleo.Grupos;
 using HyperWindows.Nucleo.Pruebas.Falsos;
 using static HyperWindows.Nucleo.Geometria.Rectangulos;
 
@@ -37,6 +38,7 @@ public class VueltasPruebas
     {
         using var b = new Banco();
         var (_, esq) = b.Grupo();
+        b.Guia.Proximo = new Destino(b.E.Principal, Modo.EnL, Esquina.ArribaDer);
         b.Arrastrar(esq[0], b.E[esq[0]].Marco with { X = 1000, Y = 30 });
 
         Assert.Equal(Cuadrante(Esquina.ArribaDer, b.Area), b.E.Vueltas[esq[0]]);

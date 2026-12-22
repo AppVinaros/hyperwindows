@@ -76,6 +76,9 @@ public sealed class EstadoGrupos
     /// <summary>Ventana que se está arrastrando o estirando ahora mismo, o 0.</summary>
     public nint Moviendo { get; set; }
 
+    /// <summary>¿Está el propio programa pidiendo a Windows que acople un grupo? Mientras, las ventanas cambian de sitio sin que sea cosa del usuario.</summary>
+    public Func<bool> Acoplando { get; set; } = () => false;
+
     /// <summary>En pausa no se toca ninguna ventana.</summary>
     public bool Activo { get; set; } = true;
 

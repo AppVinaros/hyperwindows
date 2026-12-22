@@ -37,7 +37,7 @@ internal sealed class Escenario : FrameworkElement, IDisposable
     CancellationTokenSource? guion;
     TimeSpan antes;
     int cogida = -1, destino = -1, panelPieza = -1;
-    bool fuera, panel, pulsado, enMarcha, saltando;
+    bool fuera, panel, pulsado, enMarcha, saltando, aMano;
     int suelta = -1;     // ventana que aún no está en el grupo
     Rect libre;          // y dónde está
     Vector agarre;
@@ -78,8 +78,8 @@ internal sealed class Escenario : FrameworkElement, IDisposable
     /// <summary>Lo que se hace en cada paso, para rotularlo. Las escenas sin pasos no se pueden ver por partes.</summary>
     public static string[] Pasos(Escena e) => e switch
     {
-        Escena.Arrastrar => ["Coge la ventana por arriba", "Llévala a otro hueco: se ilumina", "Suelta: las dos se cambian el sitio"],
-        Escena.Anadir => ["Coge la ventana por arriba", "Llévala a un hueco: se ilumina", "Suelta: entra y el grupo crece"],
+        Escena.Arrastrar => ["Coge la ventana y mantén Mayús", "Llévala a otro hueco: se ilumina", "Suelta: las dos se cambian el sitio"],
+        Escena.Anadir => ["Coge la ventana y mantén Mayús", "Llévala a un hueco: se ilumina", "Suelta: entra y el grupo crece"],
         Escena.Panel => ["Deja el ratón en el botón de maximizar", "Señala un hueco en el dibujo", "Pulsa y se coloca"],
         _ => [],
     };
@@ -91,7 +91,7 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         _ => [],
     };
 
-    void Soltar() { cogida = destino = panelPieza = -1; fuera = panel = pulsado = false; puntero = null; }
+    void Soltar() { cogida = destino = panelPieza = -1; fuera = panel = pulsado = aMano = false; puntero = null; }
     void Reiniciar()
     {
         Soltar();
@@ -262,10 +262,12 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         (hueco[v], hueco[otra]) = (hueco[otra], hueco[v]);
     }
     void Coger(int v, P p) { cogida = v; agarre = p - donde[v].TopLeft; destino = v == suelta ? -1 : hueco[v]; }
-    void Arrastrar(P p) { donde[cogida].Location = p - agarre; destino = cogida == suelta && (donde[cogida].TopLeft - libre.TopLeft).Length < 40 ? -1 : HuecoEn(p); }
+    // Al usuario se le pide Mayús, como en el programa; el guion ya la enseña pulsada.
+    bool SinMayus => aMano && !Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+    void Arrastrar(P p) { donde[cogida].Location = p - agarre; destino = SinMayus || cogida == suelta && (donde[cogida].TopLeft - libre.TopLeft).Length < 40 ? -1 : HuecoEn(p); }
     void Dejar()
     {
-        if (destino < 0) libre = donde[cogida]; // la nueva, si casi no se ha movido
+        if (destino < 0) { if (cogida == suelta) libre = donde[cogida]; } // sin Mayús, o casi sin moverla
         else { Cambiar(cogida, destino); if (cogida == suelta) suelta = -1; }
         cogida = destino = -1;
         if (Quieto) Colocar(true);
@@ -291,6 +293,7 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         int v = Bajo(raton);
         if (v < 0) return;
         CaptureMouse();
+        aMano = true;
         Coger(v, raton);
         Arrastrar(raton);
     }
@@ -306,7 +309,7 @@ internal sealed class Escenario : FrameworkElement, IDisposable
     bool SoltarCogida()
     {
         Arrastrar(raton);
-        bool cambia = cogida == suelta ? destino >= 0 : destino != hueco[cogida];
+        bool cambia = destino >= 0 && (cogida == suelta || destino != hueco[cogida]);
         Dejar();
         return cambia;
     }
@@ -369,7 +372,18 @@ internal sealed class Escenario : FrameworkElement, IDisposable
         d.PushTransform(new TranslateTransform(p.X, p.Y));
         if (cogida >= 0 || pulsado) d.DrawEllipse(Iluminado, null, new P(4, 4), 44, 44);
         d.DrawGeometry(Brushes.White, new Pen(Letra, 5), Flecha);
+        if (cogida >= 0) Tecla(d);
         d.Pop();
+    }
+
+    /// La tecla que hay que mantener, junto al puntero.
+    void Tecla(DrawingContext d)
+    {
+        var t = new FormattedText("Mayús", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI Semibold"), 40, Letra, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        var r = new Rect(72, 40, t.Width + 48, 72);
+        d.DrawRoundedRectangle(Letra, null, new Rect(r.X, r.Y + 8, r.Width, r.Height), 14, 14);
+        d.DrawRoundedRectangle(Brushes.White, new Pen(Letra, 4), r, 14, 14);
+        d.DrawText(t, new P(r.X + 24, r.Y + 8));
     }
 
     void Hueco(DrawingContext d)

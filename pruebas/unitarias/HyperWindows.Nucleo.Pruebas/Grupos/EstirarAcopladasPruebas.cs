@@ -35,8 +35,8 @@ public sealed class EstirarAcopladasPruebas
     {
         using var b = new Banco(Modo.Columnas);
         var (c, esq) = Acoplado(b);
-        b.Arrastrar(esq[0], R(0, 0, 600, 516));
-        Assert.Equal(R(0, 0, 600, 516), b.E[esq[0]].Marco);
+        b.Arrastrar(esq[0], R(0, 0, 592, 512));
+        Assert.Equal(R(0, 0, 592, 512), b.E[esq[0]].Marco);
         Assert.Equal(R(600, 0, 1440, 1032), b.E[c].Marco);
     }
 
@@ -45,9 +45,9 @@ public sealed class EstirarAcopladasPruebas
     {
         using var b = new Banco(Modo.Columnas);
         var (c, esq) = Acoplado(b, 1, 2);
-        b.Arrastrar(esq[0], R(0, 0, 600, 1032));
+        b.Arrastrar(esq[0], R(0, 0, 592, 1032));
         Assert.NotNull(b.Sesion?.Miembro(esq[0]));
-        Assert.Equal(R(0, 0, 600, 1032), b.E[esq[0]].Marco);
+        Assert.Equal(R(0, 0, 592, 1032), b.E[esq[0]].Marco);
         Assert.Equal(R(600, 0, 1440, 1032), b.E[c].Marco);
     }
 
@@ -59,7 +59,7 @@ public sealed class EstirarAcopladasPruebas
         b.Arrastrar(c, R(600, 0, 1440, 1032));
         Assert.NotNull(b.Sesion);
         Assert.Equal(R(600, 0, 1440, 1032), b.E[c].Marco);
-        Assert.Equal(R(0, 0, 600, 1032), b.E[esq[0]].Marco);
+        Assert.Equal(R(0, 0, 592, 1032), b.E[esq[0]].Marco);
     }
 
     [Fact]
@@ -68,9 +68,9 @@ public sealed class EstirarAcopladasPruebas
         using var b = new Banco(Modo.Columnas);
         var (c, esq) = Acoplado(b, 1, 2);
         b.E[c].Marco = R(600, 0, 1440, 1032); // Windows mueve también la de al lado
-        b.Arrastrar(esq[0], R(0, 0, 600, 1032));
+        b.Arrastrar(esq[0], R(0, 0, 592, 1032));
         Assert.Equal(2, b.Sesion?.Miembros.Count);
-        Assert.Equal(R(0, 0, 600, 1032), b.E[esq[0]].Marco);
+        Assert.Equal(R(0, 0, 592, 1032), b.E[esq[0]].Marco);
         Assert.Equal(R(600, 0, 1440, 1032), b.E[c].Marco);
     }
 

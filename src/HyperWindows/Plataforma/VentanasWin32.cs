@@ -131,7 +131,7 @@ internal sealed class VentanasWin32(Procesos procesos, FiltroVentanas filtro) : 
     }
 
     /// <summary>Da a la ventana forma de L quitándole <paramref name="hueco"/> (coordenadas de pantalla). Vacío: vuelve a ser rectangular.</summary>
-    public bool Recortar(nint h, Rectangle hueco)
+    public bool Recortar(nint h, Rectangle hueco, int radio)
     {
         if (Win32.IsHungAppWindow(h))
         {
@@ -146,7 +146,7 @@ internal sealed class VentanasWin32(Procesos procesos, FiltroVentanas filtro) : 
 
         var w = Win32.Ventana(h);
         nint forma = Win32.CreateRectRgn(0, 0, w.Width, w.Height);
-        nint quita = Win32.CreateRoundRectRgn(hueco.Left - w.Left, hueco.Top - w.Top, hueco.Right - w.Left + 1, hueco.Bottom - w.Top + 1, 18, 18);
+        nint quita = Win32.CreateRoundRectRgn(hueco.Left - w.Left, hueco.Top - w.Top, hueco.Right - w.Left + 1, hueco.Bottom - w.Top + 1, radio * 2, radio * 2);
         _ = Win32.CombineRgn(forma, forma, quita, RestaRegiones);
         Win32.DeleteObject(quita);
         if (Win32.SetWindowRgn(h, forma, true) == 0)
@@ -224,7 +224,7 @@ internal sealed class VentanasWin32(Procesos procesos, FiltroVentanas filtro) : 
             return;
         }
 
-        Recortar(h, Rectangle.Empty);
+        Recortar(h, Rectangle.Empty, 0);
         MarcarCorte(h, 0, 0);
         if (Win32.IsWindow(centro))
         {

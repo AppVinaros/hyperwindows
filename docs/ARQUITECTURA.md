@@ -15,6 +15,7 @@ flowchart LR
     end
     subgraph Nucleo["src/HyperWindows.Nucleo (sin Windows)"]
         Geo["Geometria/<br/>Distribucion, Encaje,<br/>ContornoEnL…"]
+        Bordes["Bordes/<br/>Marcos, Cinta, Tinta"]
         Grupos["Grupos/<br/>Motor, Detector, Revisor,<br/>Colocador, Acciones…"]
         Conf["Configuracion/<br/>Ajustes, Almacen, Arranque"]
         Abs["Plataforma/Abstracciones.cs<br/>IVentanas, IPantallas, IReloj…"]
@@ -48,6 +49,8 @@ El núcleo no sabe que existe Windows: pide lo que necesita por interfaces (`IVe
 | `EstadoGrupos` / `Planificador` | El estado compartido (grupos, ventanas tocadas, pausa) y cuándo volver a mirar. |
 
 La geometría está aparte, en funciones puras: `Distribucion` (la región de cada esquina en cada modo), `Formas` (qué esquinas vacías se queda cada vecina cuando hay menos de cuatro), `Distribuciones` (qué formas hay para cada número de ventanas y cómo se adapta la elegida cuando hay menos), `Encaje` (reparto de ventanas que no pueden encogerse), `ContornoEnL`, `Estiramiento` y `Rectangulos`.
+
+El contorno de las ventanas está en `Bordes/`, también sin Windows: `Marcos` decide por dónde va el de cada una, `Cinta` lo divide en lados y esquinas, y `Tinta` da color a cada píxel según el dibujo, el patrón y el momento de la animación. `PintorBordes` lo copia a la pantalla, igual en el escritorio que en la vista previa de los ajustes.
 
 ## Principios
 

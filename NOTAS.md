@@ -4,9 +4,18 @@ Para Windows 11 de 64 bits.
 
 **Novedades**
 
-- Añadir ventanas al grupo es más fácil: con menos de cuatro alrededor, arrastra la nueva a un hueco, sin pulsar Mayús, y el grupo pasa a la forma de una ventana más. Con Ctrl la mueves por encima sin que entre.
+- **Cambia la forma de arrastrar:** HyperWindows coloca la ventana solo si mantienes Mayús. Sin ella, arrastrar es lo de siempre en Windows: la ventana se queda donde la sueltes o donde la acople Windows, y sale del grupo si estaba en él.
+- Al arrastrar una ventana a la parte de arriba de la pantalla, debajo de los diseños de Windows salen también los de HyperWindows. Suéltala en el que quieras, sin Mayús.
+- Bordes nuevos, en Ajustes, «Bordes», con vista previa a tamaño real: ocho dibujos, grosor, esquinas redondeadas, un segundo color y cuatro animaciones. También puedes dibujar tus propios patrones y ponerles nombre.
+- El borde se ve ya en los cuatro lados de cada ventana, también arriba y abajo. De serie va por los lados rectos; «Borde en las esquinas» hace que dé la vuelta entera.
+- Hasta ocho ventanas alrededor de la central: arrastra la nueva con Mayús a un hueco y las demás se reparten el sitio solas. Con Mayús y Ctrl, sustituye a la que haya.
+- Si al estirar una ventana queda un hueco, arrastra otra con Mayús hasta él: se ilumina y lo ocupa justo, sin que las demás cambien de tamaño.
+
+**Desde la 1.7.0**
+
+- Añadir ventanas al grupo es más fácil: con menos de cuatro alrededor, arrastra la nueva a un hueco y el grupo pasa a la forma de una ventana más.
 - Al estirar una ventana del grupo por su borde se queda como la dejes y las que tocan ese borde se adaptan a ella. Las demás no se mueven, así que cada una puede tener su propio tamaño.
-- Corregido en la 1.7.1: la barra ocupaba toda la línea y no dejaba estirar una sola ventana por los bordes que tocan a otra, y las de al lado no se adaptaban. Tampoco se tapan ya las aplicaciones que no pueden ser más estrechas, como Windows Terminal, al mover la central o usar la barra. El tutorial enseña ya a añadir ventanas sin Mayús.
+- Corregido en la 1.7.1: la barra ocupaba toda la línea y no dejaba estirar una sola ventana por los bordes que tocan a otra, y las de al lado no se adaptaban. Tampoco se tapan ya las aplicaciones que no pueden ser más estrechas, como Windows Terminal, al mover la central o usar la barra.
 
 **Desde la 1.6.0**
 

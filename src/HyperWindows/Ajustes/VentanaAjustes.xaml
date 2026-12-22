@@ -121,6 +121,7 @@
       <ListBox x:Name="menu" Background="Transparent" BorderThickness="0" SelectionChanged="AlElegirSeccion" AutomationProperties.Name="Secciones">
         <ListBoxItem Content="Inicio"/>
         <ListBoxItem Content="Distribución"/>
+        <ListBoxItem Content="Bordes"/>
         <ListBoxItem Content="Aplicaciones"/>
         <ListBoxItem Content="Atajos"/>
         <ListBoxItem Content="Acerca de"/>
@@ -154,7 +155,7 @@
               </WrapPanel>
               <TextBlock x:Name="gesto" Style="{StaticResource Nota}" Height="36" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite"/>
               <l:Demostracion x:Name="demo" AltoEscenario="270"/>
-              <TextBlock Style="{StaticResource Nota}" Margin="0,12,0,0" Text="Con Ctrl + arrastrar, la ventana central se queda justo donde la sueltes."/>
+              <TextBlock Style="{StaticResource Nota}" Margin="0,12,0,0" Text="Sin Mayús, arrastrar es lo de siempre en Windows: la ventana se queda donde la sueltes o donde la acople Windows. Si era del grupo, sale de él."/>
             </StackPanel>
           </Border>
           <Button Content="Ver el tutorial" Margin="0,8,0,0" Click="AlVerTutorial"/>
@@ -197,77 +198,15 @@
           <TextBlock Style="{StaticResource Nota}" Margin="0,12,0,0" TextWrapping="Wrap" Text="Con menos de cuatro ventanas alrededor, la que elijas se adapta a las que haya. Si prefieres otra forma para un número concreto, elígela en el botón de maximizar de la central y se recuerda."/>
 
           <TextBlock Text="Comportamiento" Style="{StaticResource Grupo}"/>
-          <CheckBox x:Name="automatico" Style="{StaticResource Interruptor}" Content="Adaptar las ventanas solas" Tag="Cuando hay una en cada esquina y pones otra en el centro."/>
-          <CheckBox x:Name="huecos" Style="{StaticResource Interruptor}" Content="Iluminar los huecos al arrastrar" Tag="Enseña dónde va a caer la ventana antes de soltarla."/>
-          <CheckBox x:Name="panel" Style="{StaticResource Interruptor}" Content="Mostrar los huecos en el botón de maximizar" Tag="Aparecen junto al menú de diseños de Windows."/>
+          <CheckBox x:Name="automatico" Style="{StaticResource Interruptor}" Content="Adaptar las ventanas solas" Tag="Al abrir una ventana en el centro, o volver a ella, si hay otra en cada esquina."/>
+          <CheckBox x:Name="huecos" Style="{StaticResource Interruptor}" Content="Colocar al arrastrar con Mayús" Tag="Ilumina el hueco donde va a caer la ventana antes de soltarla."/>
+          <CheckBox x:Name="panel" Style="{StaticResource Interruptor}" Content="Mostrar los huecos junto a los diseños de Windows" Tag="En el botón de maximizar y al arrastrar una ventana a la parte de arriba de la pantalla."/>
           <CheckBox x:Name="botonGrupo" Style="{StaticResource Interruptor}" Content="Botón del grupo en la barra de tareas" Tag="Al pasar el ratón se ve el grupo entero, con la central. Al pulsarlo, todas sus ventanas vienen al frente."/>
           <CheckBox x:Name="gruposWindows" Style="{StaticResource Interruptor}" Content="Formar también un grupo de Windows (experimental)" Tag="Las ventanas de alrededor aparecen juntas al pasar el ratón por la barra de tareas. Usa una función interna de Windows que puede fallar o dejar de funcionar con una actualización."/>
-
-          <TextBlock Text="Aspecto del grupo" Style="{StaticResource Grupo}"/>
-          <Border Style="{StaticResource Tarjeta}">
-            <Grid>
-              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="200"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
-              <TextBlock Text="Separación entre ventanas" VerticalAlignment="Center"/>
-              <Slider x:Name="separacion" Grid.Column="1" Maximum="24" SmallChange="2" LargeChange="4" TickFrequency="2" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="Separación entre ventanas, en píxeles"/>
-              <TextBlock x:Name="separacionTexto" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" Typography.NumeralAlignment="Tabular"/>
-            </Grid>
-          </Border>
-          <Border Style="{StaticResource Tarjeta}">
-            <Grid>
-              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="200"/></Grid.ColumnDefinitions>
-              <TextBlock Text="Contorno de las ventanas" VerticalAlignment="Center"/>
-              <Button x:Name="colorContorno" Grid.Column="1" Margin="0,0,8,0" Padding="4" Click="AlElegirColor" ToolTip="Cambiar el color" AutomationProperties.Name="Cambiar el color del contorno">
-                <Border Width="40" Height="18" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"/>
-              </Button>
-              <ComboBox x:Name="contorno" Grid.Column="2" AutomationProperties.Name="Contorno de las ventanas">
-                <ComboBoxItem Content="Sin contorno"/>
-                <ComboBoxItem Content="Gris"/>
-                <ComboBoxItem Content="Color de Windows"/>
-                <ComboBoxItem Content="Naranja"/>
-                <ComboBoxItem Content="Otro color…"/>
-              </ComboBox>
-            </Grid>
-          </Border>
-          <Border Style="{StaticResource Tarjeta}">
-            <Grid>
-              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="200"/></Grid.ColumnDefinitions>
-              <TextBlock Text="Dibujo del contorno" VerticalAlignment="Center"/>
-              <ComboBox x:Name="trazo" Grid.Column="1" AutomationProperties.Name="Dibujo del contorno">
-                <ComboBoxItem Content="Línea continua"/>
-                <ComboBoxItem Content="A rayas"/>
-                <ComboBoxItem Content="A puntos"/>
-                <ComboBoxItem Content="Degradado"/>
-              </ComboBox>
-            </Grid>
-          </Border>
-          <Border Style="{StaticResource Tarjeta}">
-            <Grid>
-              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-              <StackPanel Margin="0,0,24,0">
-                <TextBlock Text="Color de la separación"/>
-                <TextBlock Style="{StaticResource Nota}" Margin="0,2,0,0" Text="El hueco entre las ventanas del grupo."/>
-              </StackPanel>
-              <Button x:Name="colorSeparacion" Grid.Column="1" Margin="0,0,8,0" Padding="4" VerticalAlignment="Center" Click="AlElegirColor" ToolTip="Cambiar el color" AutomationProperties.Name="Cambiar el color de la separación">
-                <Border Width="40" Height="18" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"/>
-              </Button>
-              <Button x:Name="serieSeparacion" Grid.Column="2" Content="De serie" VerticalAlignment="Center" Click="AlColorDeSerie"/>
-            </Grid>
-          </Border>
-          <Border Style="{StaticResource Tarjeta}">
-            <Grid>
-              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-              <StackPanel Margin="0,0,24,0">
-                <TextBlock Text="Color de la barra para arrastrar"/>
-                <TextBlock Style="{StaticResource Nota}" Margin="0,2,0,0" Text="Sale al acercar el ratón a una línea entre ventanas. Al arrastrarla se ve con el color de Windows."/>
-              </StackPanel>
-              <Button x:Name="colorBarra" Grid.Column="1" Margin="0,0,8,0" Padding="4" VerticalAlignment="Center" Click="AlElegirColor" ToolTip="Cambiar el color" AutomationProperties.Name="Cambiar el color de la barra">
-                <Border Width="40" Height="18" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"/>
-              </Button>
-              <Button x:Name="serieBarra" Grid.Column="2" Content="De serie" VerticalAlignment="Center" Click="AlColorDeSerie"/>
-            </Grid>
-          </Border>
         </StackPanel>
       </ScrollViewer>
+
+      <l:SeccionBordes x:Name="bordes" Visibility="Collapsed"/>
 
       <ScrollViewer Style="{StaticResource Seccion}">
         <StackPanel MaxWidth="640">

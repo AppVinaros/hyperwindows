@@ -1,8 +1,9 @@
-using System.Drawing.Drawing2D;
+using System.Diagnostics;
+using HyperWindows.Nucleo.Bordes;
 using HyperWindows.Nucleo.Configuracion;
-using HyperWindows.Nucleo.Geometria;
 using HyperWindows.Nucleo.Plataforma;
 using HyperWindows.Plataforma;
+using Temporizador = System.Windows.Forms.Timer;
 
 namespace HyperWindows;
 
@@ -18,21 +19,20 @@ internal sealed class Apariencia
     /// <summary>Transparente: sin contorno.</summary>
     public Color Linea { get; private set; } = ColorDe(Contorno.Gris, Ajustes.ColorContornoDeSerie);
 
-    public Trazo Trazo { get; private set; }
+    /// <summary>El contorno entero: colores, dibujo, movimiento y forma.</summary>
+    public EstiloBorde Estilo { get; private set; } = new();
 
     public Color Separacion { get; private set; } = SeparacionDeSerie;
 
     public Color Barra { get; private set; } = BarraDeSerie;
 
-    /// <summary>Texto que cambia con cualquier cosa que se dibuje: para saber si hay que repintar.</summary>
-    public string Clave => $"{Linea}{Trazo}{Separacion}";
-
     public void Poner(Ajustes a)
     {
         ArgumentNullException.ThrowIfNull(a);
-        (Linea, Trazo) = (ColorDe(a.Contorno, a.ColorContorno), a.Trazo);
+        Linea = ColorDe(a.Contorno, a.ColorContorno);
         Separacion = a.ColorSeparacion is { } s ? Rgb(s) : SeparacionDeSerie;
         Barra = a.ColorBarra is { } b ? Rgb(b) : BarraDeSerie;
+        Estilo = a.Borde(Linea.A == 0 ? null : Linea.ToArgb() & 0xFFFFFF, SeparacionDeSerie.ToArgb() & 0xFFFFFF);
     }
 
     public static Color ColorDe(Contorno c, string propio) => c switch
@@ -49,26 +49,6 @@ internal sealed class Apariencia
         var (r, g, b) = ColorHex.Componentes(hex);
         return Color.FromArgb(r, g, b);
     }
-
-    /// <summary>Lápiz del contorno, con su trazo. El degradado va de una esquina a la otra de <paramref name="zona"/>.</summary>
-    public Pen Lapiz(Rectangle zona)
-    {
-        if (Trazo == Trazo.Degradado && zona.Width > 0 && zona.Height > 0)
-        {
-            using var pincel = new LinearGradientBrush(zona, Linea, Color.FromArgb(40, Linea), LinearGradientMode.ForwardDiagonal);
-            return new Pen(pincel, 2);
-        }
-
-        return new Pen(Linea, 2)
-        {
-            DashStyle = Trazo switch
-            {
-                Trazo.Rayas => DashStyle.Dash,
-                Trazo.Puntos => DashStyle.Dot,
-                _ => DashStyle.Solid,
-            },
-        };
-    }
 }
 
 /// <summary>Crea un fondo para cada grupo en L.</summary>
@@ -77,37 +57,53 @@ internal sealed class FabricaFondos(Apariencia apariencia) : IFabricaFondos
     public IFondo Crear() => new Fondo(apariencia);
 }
 
-/// <summary>Plancha justo debajo de la central: rellena las separaciones del grupo y dibuja el contorno de cada ventana (en L o rectangular).</summary>
+/// <summary>
+/// Plancha justo debajo de la central: rellena las separaciones del grupo y dibuja el contorno de cada ventana (en L o rectangular).
+/// El ratón la atraviesa: así, en la separación, Windows sigue ofreciendo estirar la ventana de al lado.
+/// </summary>
 internal sealed class Fondo : FormaFlotante, IFondo
 {
+    const int Paso = 33; // unas 30 imágenes por segundo
+
     readonly Apariencia apariencia;
-    List<IReadOnlyList<Point>> contornos = [];
+    readonly PintorBordes pintor = new();
+    readonly Temporizador reloj = new() { Interval = Paso };
+    readonly Stopwatch tiempo = Stopwatch.StartNew();
     string clave = "";
 
     public Fondo(Apariencia apariencia)
-        : base("HyperWindows.Fondo", Estilos.NoActiva | Estilos.Herramienta)
+        : base("HyperWindows.Fondo", Estilos.NoActiva | Estilos.Herramienta | Estilos.PorCapas | Estilos.Transparente)
     {
         this.apariencia = apariencia;
         DoubleBuffered = true;
         BackColor = apariencia.Separacion;
+        reloj.Tick += (_, _) => Avanzar();
     }
 
     nint IFondo.Ventana => Handle;
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        Win32.Opacidad(Handle, 255);
+    }
 
     public void Seguir(nint centro, IReadOnlyList<Rectangle> vecinas, int separacion, Rectangle area, bool entero)
     {
         if (!Win32.IsWindowVisible(centro) || Win32.IsIconic(centro) || Win32.IsZoomed(centro) || Win32.Oculta(centro))
         {
+            reloj.Stop();
             Hide();
             return;
         }
 
-        var hueco = Rectangle.Inflate(Win32.Marco(centro), separacion, separacion);
-        var nueva = $"{area}{entero}{apariencia.Clave}{hueco}{string.Concat(vecinas)}";
+        var marco = Win32.Marco(centro);
+        int radioCentral = Win32.Acoplada(centro) ? 0 : Win32.RadioDeWindows(DeviceDpi); // las acopladas van sin redondear
+        var nueva = $"{area}{entero}{apariencia.Estilo}{separacion}{marco}{radioCentral}{DeviceDpi}{string.Concat(vecinas)}";
         if (nueva != clave)
         {
             clave = nueva;
-            Dar(vecinas, separacion, area, entero, hueco);
+            Dar(vecinas, separacion, area, entero, marco, radioCentral);
         }
 
         if (!Visible)
@@ -115,14 +111,15 @@ internal sealed class Fondo : FormaFlotante, IFondo
             Show();
         }
 
+        reloj.Enabled = apariencia.Estilo.SeMueve && SystemInformation.UIEffectsEnabled && System.Windows.SystemParameters.ClientAreaAnimation;
         Win32.PonerDebajo(Handle, centro);
     }
 
     /// <summary>
-    /// Cubre el hueco y las separaciones, y deja libre el interior de cada L.
+    /// Cubre el hueco y las separaciones, y deja libre el interior de cada ventana.
     /// Con las cuatro esquinas ocupadas cubre también el trozo de L que no usa una aplicación encogida.
     /// </summary>
-    void Dar(IReadOnlyList<Rectangle> vecinas, int separacion, Rectangle area, bool entero, Rectangle hueco)
+    void Dar(IReadOnlyList<Rectangle> vecinas, int separacion, Rectangle area, bool entero, Rectangle centro, int radioCentral)
     {
         if (Bounds != area)
         {
@@ -133,54 +130,69 @@ internal sealed class Fondo : FormaFlotante, IFondo
 
         Rectangle Local(Rectangle r) => r with { X = r.X - area.X, Y = r.Y - area.Y };
         var todo = new Rectangle(Point.Empty, area.Size);
-        hueco = Local(hueco);
-        contornos = [.. vecinas.Select(v => ContornoEnL.Vertices(Local(v), hueco))];
+        centro = Local(centro);
+        List<Rectangle> suyas = [.. vecinas.Select(Local)];
+        var estilo = apariencia.Estilo;
+        var cintas = Marcos.Vecinas(suyas, centro, todo, separacion, estilo, Win32.RadioDeWindows(DeviceDpi));
 
-        var forma = new Region(entero ? todo : hueco);
-        foreach (var v in vecinas)
+        var forma = new Region(Rectangle.Inflate(centro, separacion, separacion));
+        foreach (var v in suyas)
         {
-            forma.Union(Rectangle.Inflate(Local(v), separacion, separacion));
+            forma.Union(Rectangle.Inflate(v, separacion, separacion));
         }
 
         forma.Intersect(todo);
-        foreach (var c in contornos)
+        if (entero)
         {
-            using var p = Camino(c, 1);
-            forma.Exclude(p);
+            // Lo que no ocupa nadie se tapa y ahí sí se para el ratón: si no, un clic traería al frente lo que haya detrás.
+            Win32.Atravesar(Handle, !Sobra(forma, todo));
+            forma.Union(todo);
         }
 
+        foreach (var c in cintas.OfType<Cinta>())
+        {
+            PintorBordes.QuitarInterior(forma, c);
+        }
+
+        pintor.Poner([.. cintas, Marcos.Central(centro, separacion, estilo, radioCentral)], estilo);
+        pintor.Avanzar(tiempo.Elapsed.TotalSeconds);
         var vieja = Region;
         Region = forma;
         vieja?.Dispose();
         Invalidate();
     }
 
-    protected override void OnPaint(PaintEventArgs e)
+    bool Sobra(Region ocupado, Rectangle todo)
     {
-        if (apariencia.Linea.A == 0)
+        using var libre = new Region(todo);
+        libre.Exclude(ocupado);
+        using var g = CreateGraphics();
+        return !libre.IsEmpty(g);
+    }
+
+    /// <summary>Un paso de la animación. Se pinta directamente, sin borrar antes: solo cambian los bordes.</summary>
+    void Avanzar()
+    {
+        if (!Visible)
         {
+            reloj.Stop();
             return;
         }
 
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        using var lapiz = apariencia.Lapiz(ClientRectangle);
-        foreach (var c in contornos)
-        {
-            using var p = Camino(c, 0);
-            e.Graphics.DrawPath(lapiz, p);
-        }
+        pintor.Avanzar(tiempo.Elapsed.TotalSeconds);
+        using var g = CreateGraphics();
+        pintor.Pintar(g);
     }
 
-    /// <summary>Contorno con las esquinas redondeadas, metido <paramref name="dentro"/> píxeles hacia el interior.</summary>
-    static GraphicsPath Camino(IReadOnlyList<Point> vertices, int dentro)
+    protected override void OnPaint(PaintEventArgs e) => pintor.Pintar(e.Graphics);
+
+    protected override void Dispose(bool disposing)
     {
-        var g = new GraphicsPath();
-        foreach (var c in ContornoEnL.Redondear(vertices, dentro))
+        if (disposing)
         {
-            g.AddBezier(c.Desde, c.Control1, c.Control2, c.Hasta);
+            reloj.Dispose();
         }
 
-        g.CloseFigure();
-        return g;
+        base.Dispose(disposing);
     }
 }

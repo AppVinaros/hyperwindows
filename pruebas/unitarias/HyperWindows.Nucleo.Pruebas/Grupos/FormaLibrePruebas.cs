@@ -92,11 +92,11 @@ public sealed class FormaLibrePruebas
     {
         using var b = new Banco(Modo.Columnas);
         var (c, esq) = b.Grupo();
-        b.Arrastrar(esq[0], R(0, 0, 200, 516));
-        b.Arrastrar(esq[0], R(60, 0, 200, 516));
+        b.Arrastrar(esq[0], R(0, 0, 192, 512));
+        b.Arrastrar(esq[0], R(50, 0, 192, 512));
         b.Arrastrar(c, R(200, 0, 1440, 1032));
         b.Arrastrar(c, R(200, 100, 1440, 1032));
-        Assert.Equal(R(60, 0, 200, 516), b.E[esq[0]].Marco);
+        Assert.Equal(R(50, 0, 192, 512), b.E[esq[0]].Marco);
         Assert.Equal(R(200, 100, 1440, 1032), b.E[c].Marco);
         b.Motor.Activo = false; // al soltar el grupo, la central vuelve a su tamaño
         Assert.Equal(Rectangulos.CentroHabitual(b.Area), b.E[c].Marco);
@@ -108,12 +108,12 @@ public sealed class FormaLibrePruebas
         using var b = new Banco(Modo.Columnas);
         var (c, esq) = b.Grupo();
         b.Arrastrar(esq[0], Alta);
-        b.Arrastrar(c, R(700, 0, 1300, 900));
+        b.Arrastrar(c, R(708, 0, 1300, 900));
         b.E.Cerrar(esq[2]);
         b.Eventos.Lanzar(TipoEvento.Destruye, esq[2]);
         b.Esperar();
         Assert.False(b.Sesion!.TieneFormas);
-        Assert.Equal(R(0, 0, 480, 516), b.E[esq[0]].Marco);
+        Assert.Equal(R(0, 0, 472, 512), b.E[esq[0]].Marco);
         Assert.Equal(R(480, 0, 1440, 1032), b.E[c].Marco);
     }
 
@@ -143,7 +143,7 @@ public sealed class FormaLibrePruebas
         Assert.Equal((central, Alta), (b.E[esq[2]].Marco, b.E[c].Marco));
 
         var nueva = b.E.Abrir(R(700, 300, 1300, 700)).H; // con Mayús, sustituye a la que había
-        b.Acciones.ColocarEn(nueva, b.E.Principal, Modo.Columnas, Esquina.ArribaIzq);
+        b.Acciones.ColocarEn(nueva, b.E.Principal, Modo.Columnas, Esquina.ArribaIzq, sustituye: true);
         b.Esperar();
         Assert.Equal(Alta, b.E[nueva].Marco);
         SinSolapes(b);
@@ -176,7 +176,7 @@ public sealed class FormaLibrePruebas
         b.Acciones.Restablecer(c, Divisor.MedioIzq);
         b.Esperar();
         Assert.NotEmpty(b.Consulta.Grupos()[0].Barras);
-        Assert.Equal(R(0, 0, 480, 516), b.E[esq[0]].Marco);
+        Assert.Equal(R(0, 0, 472, 512), b.E[esq[0]].Marco);
         Assert.Equal(R(480, 0, 1440, 1032), b.E[c].Marco);
     }
 

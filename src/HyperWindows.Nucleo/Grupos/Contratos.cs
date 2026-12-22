@@ -8,16 +8,33 @@ namespace HyperWindows.Nucleo.Grupos;
 /// <param name="Pantalla">Monitor.</param>
 /// <param name="Modo">Distribución. Null: la que toque según las ventanas que haya, porque el usuario no ha elegido ninguna.</param>
 /// <param name="Esquina">Esquina, o null para el centro.</param>
-public sealed record Destino(Pantalla Pantalla, Modo? Modo, Esquina? Esquina);
+/// <param name="Sustituye">Con el grupo completo, quita a la que hay en la esquina en lugar de compartirla con ella.</param>
+/// <param name="Hueco">El sitio libre que ha elegido, si ha elegido uno: entonces lo demás no cuenta.</param>
+public sealed record Destino(Pantalla Pantalla, Modo? Modo, Esquina? Esquina, bool Sustituye = false, Rectangle? Hueco = null);
 
 /// <summary>Los huecos que hay (o habría) en una pantalla, para guiar el arrastre.</summary>
 /// <param name="Modo">Distribución.</param>
 /// <param name="Centro">Rectángulo de la central.</param>
-/// <param name="DelGrupo">Si la ventana ya está en un grupo completo, y por tanto se guía sola.</param>
-/// <param name="EsCentro">Si la ventana es la central.</param>
 /// <param name="Divisiones">Líneas entre vecinas que el usuario ha movido.</param>
-/// <param name="Entra">Si es de fuera y al grupo le caben más: se guía sola, con la distribución que tendrá el grupo al entrar ella.</param>
-public readonly record struct Estructura(Modo Modo, Rectangle Centro, bool DelGrupo, bool EsCentro, Divisiones Divisiones = default, bool Entra = false);
+/// <param name="Entra">Si es de fuera y al grupo le caben más: con la distribución que tendrá el grupo al entrar ella.</param>
+/// <param name="Compartidas">Con el grupo completo, las ventanas que hay en cada esquina: la que entra la comparte con ellas.</param>
+/// <param name="Libres">Los sitios libres donde cabe, de mayor a menor (ver <see cref="Huecos"/>).</param>
+public readonly record struct Estructura(
+    Modo Modo, Rectangle Centro, Divisiones Divisiones = default, bool Entra = false, IReadOnlyDictionary<Esquina, int>? Compartidas = null,
+    IReadOnlyList<Rectangle>? Libres = null)
+{
+    /// <summary>¿Está el grupo completo? Entonces la que entra puede compartir esquina o, si el usuario lo pide, sustituir a la que haya.</summary>
+    public bool Completo => Compartidas != null;
+
+    /// <summary>El mayor hueco libre en ese punto, o null si ahí hay una ventana.</summary>
+    public Rectangle? LibreEn(Point p) => Libres?.Where(l => l.Contains(p)).Select(l => (Rectangle?)l).FirstOrDefault();
+
+    /// <summary>Lo que le tocaría de la <paramref name="region"/> de esa esquina a la que entra.</summary>
+    public Rectangle Parte(Esquina e, Rectangle region, int separacion) =>
+        Compartidas?.GetValueOrDefault(e) is { } n and > 0 ? Rectangulos.Trozo(region, Math.Min(n, PorEsquina - 1), Math.Min(n + 1, PorEsquina), separacion) : region;
+
+    const int PorEsquina = Sesion.Maximo / Sesion.EsquinasLlenas;
+}
 
 /// <summary>Qué hueco ocupa una ventana: su distribución y su esquina (null: es la central).</summary>
 /// <param name="Modo">Distribución del grupo.</param>
@@ -70,8 +87,19 @@ public interface IAccionesGrupos
     /// <summary>Centra la ventana activa; si ya era la central, suelta el grupo.</summary>
     void Alternar();
 
-    /// <summary>Pone una ventana en un hueco. Si está ocupado, se cambian el sitio. Sin <paramref name="modo"/>, el grupo toma la distribución que toque según sus ventanas.</summary>
-    void ColocarEn(nint h, Pantalla p, Modo? modo, Esquina? e);
+    /// <summary>
+    /// Pone una ventana en un hueco. Si está ocupado, se cambian el sitio; si viene de fuera, la que estaba se aparta y, con el grupo
+    /// completo, comparten la esquina. Sin <paramref name="modo"/>, el grupo toma la distribución que toque según sus ventanas.
+    /// </summary>
+    /// <param name="h">La ventana.</param>
+    /// <param name="p">Monitor.</param>
+    /// <param name="modo">Distribución elegida, o null.</param>
+    /// <param name="e">Esquina, o null para el centro.</param>
+    /// <param name="sustituye">Con el grupo completo, quitar a la que haya en lugar de compartir la esquina.</param>
+    void ColocarEn(nint h, Pantalla p, Modo? modo, Esquina? e, bool sustituye = false);
+
+    /// <summary>Mete la ventana en un hueco que ha quedado libre: lo ocupa justo y las demás no se mueven.</summary>
+    void Rellenar(nint h, Pantalla p, Rectangle hueco);
 
     /// <summary>Desde el panel del botón de maximizar: centra la ventana con esa distribución, o la suelta si ya la tenía.</summary>
     void Elegir(nint h, Modo modo);

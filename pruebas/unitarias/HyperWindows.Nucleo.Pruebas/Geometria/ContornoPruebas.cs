@@ -33,40 +33,4 @@ public class ContornoPruebas
     [MemberData(nameof(Casos))]
     public void Vertices_segun_los_lados_que_toca(string caso, Rectangle hueco, Point[] esperado) =>
         Assert.True(esperado.SequenceEqual(ContornoEnL.Vertices(R, hueco)), caso + ": " + string.Join(" ", ContornoEnL.Vertices(R, hueco)));
-
-    [Fact]
-    public void Redondear_una_curva_por_vertice_con_el_radio()
-    {
-        var c = ContornoEnL.Redondear(P(0, 0, 100, 0, 100, 100, 0, 100), 0);
-        Assert.Equal(4, c.Count);
-        Assert.Equal(new PointF(0, 8), c[0].Desde);
-        Assert.Equal(new PointF(8, 0), c[0].Hasta);
-        Assert.Equal(new PointF(0, 8 - (8 * .5523f)), c[0].Control1);
-        Assert.Equal(new PointF(8 - (8 * .5523f), 0), c[0].Control2);
-        Assert.Equal(new PointF(92, 0), c[1].Desde);
-    }
-
-    [Fact]
-    public void Redondear_hacia_dentro_mete_cada_vertice()
-    {
-        var c = ContornoEnL.Redondear(P(0, 0, 100, 0, 100, 100, 0, 100), 1);
-        Assert.Equal(new PointF(1, 9), c[0].Desde);
-        Assert.Equal(new PointF(9, 1), c[0].Hasta);
-        Assert.Equal(new PointF(99, 91), c[2].Desde);
-    }
-
-    [Fact]
-    public void Redondear_lados_cortos_con_menos_radio()
-    {
-        var c = ContornoEnL.Redondear(P(0, 0, 6, 0, 6, 6, 0, 6), 0);
-        Assert.Equal(new PointF(0, 3), c[0].Desde);
-        Assert.Equal(new PointF(3, 0), c[0].Hasta);
-    }
-
-    [Fact]
-    public void Redondear_puntos_repetidos_no_divide_por_cero()
-    {
-        var c = ContornoEnL.Redondear(P(5, 5, 5, 5, 5, 5), 0);
-        Assert.All(c, x => Assert.Equal(new PointF(5, 5), x.Desde));
-    }
 }

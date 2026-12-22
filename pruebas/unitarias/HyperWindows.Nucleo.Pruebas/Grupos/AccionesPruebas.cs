@@ -393,7 +393,7 @@ public class ConsultaGruposPruebas
     public void Sin_grupo_la_estructura_es_la_habitual()
     {
         using var b = new Banco(Modo.Molinete, automatico: false);
-        Assert.Equal(new Estructura(Modo.Molinete, CentroHabitual(b.Area), false, false), b.Consulta.Estructura(b.E.Principal, 1));
+        Assert.Equal(new Estructura(Modo.Molinete, CentroHabitual(b.Area)), b.Consulta.Estructura(b.E.Principal, 1));
         Assert.Null(b.Consulta.SitioDe(1));
         Assert.Empty(b.Consulta.Grupos());
         Assert.Equal(0, b.Consulta.Colocadas);
@@ -404,18 +404,10 @@ public class ConsultaGruposPruebas
     {
         using var b = new Banco(Modo.Columnas);
         var (c, esq) = b.Grupo();
-        Assert.Equal(new Estructura(Modo.Columnas, new Rectangle(480, 0, 960, 1032), true, true), b.Consulta.Estructura(b.E.Principal, c));
-        Assert.Equal(new Estructura(Modo.Columnas, new Rectangle(480, 0, 960, 1032), true, false), b.Consulta.Estructura(b.E.Principal, esq[0]));
-        Assert.False(b.Consulta.Estructura(b.E.Principal, 12345).DelGrupo);
-    }
-
-    [Fact]
-    public void Con_el_grupo_a_medias_no_se_guia()
-    {
-        using var b = new Banco();
-        var (_, esq) = b.Grupo();
-        b.Sesion!.Miembros.RemoveAt(3);
-        Assert.False(b.Consulta.Estructura(b.E.Principal, esq[0]).DelGrupo);
+        Assert.Equal(new Estructura(Modo.Columnas, new Rectangle(480, 0, 960, 1032)), b.Consulta.Estructura(b.E.Principal, c));
+        var g = b.Consulta.Estructura(b.E.Principal, esq[0]);
+        Assert.Empty(g.Libres!);
+        Assert.Equal(new Estructura(Modo.Columnas, new Rectangle(480, 0, 960, 1032)), g with { Libres = null });
     }
 
     [Fact]

@@ -29,5 +29,6 @@ internal static class SelectorColor
         ((Border)boton.Content).Background = new System.Windows.Media.SolidColorBrush(ColorMedia.FromRgb((byte)r, (byte)g, (byte)b));
     }
 
-    static string Hex(Color c) => ColorHex.Texto(c.R, c.G, c.B);
+    /// <summary>«#RRGGBB».</summary>
+    public static string Hex(Color c) => ColorHex.Texto(c.R, c.G, c.B);
 }

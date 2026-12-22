@@ -17,17 +17,17 @@ public sealed class MinimosPruebas
     }
 
     [Theory]
-    [InlineData(-43, 466, 1397)]
-    [InlineData(-200, 466, 1240)]
-    [InlineData(43, 523, 1454)]
-    [InlineData(200, 680, 1454)]
+    [InlineData(-43, 474, 1397)]
+    [InlineData(-200, 474, 1240)]
+    [InlineData(43, 523, 1446)]
+    [InlineData(200, 680, 1446)]
     public void Al_mover_la_central_no_tapa_a_las_que_no_pueden_encoger(int cuanto, int izq, int der)
     {
         using var b = new Banco(Modo.Columnas);
         var (c, esq) = b.Grupo((_, v) => v.Minimo = Terminal);
         b.Arrastrar(c, R(480 + cuanto, 0, 1440 + cuanto, 1032));
         Assert.Equal(R(izq, 0, der, 1032), b.E[c].Marco);
-        Assert.Equal((izq, der), (b.E[esq[0]].Marco.Right, b.E[esq[1]].Marco.Left));
+        Assert.Equal((izq - 8, der + 8), (b.E[esq[0]].Marco.Right, b.E[esq[1]].Marco.Left));
         SinSolapes(b);
 
         int movimientos = b.E.Movimientos.Count;
@@ -73,7 +73,7 @@ public sealed class MinimosPruebas
         using var b = new Banco(Modo.Columnas);
         var (c, esq) = b.Grupo((_, v) => v.Minimo = Terminal);
         b.Arrastrar(c, R(200, 0, 1440, 1032));
-        Assert.Equal(R(466, 0, 1440, 1032), b.E[c].Marco);
+        Assert.Equal(R(474, 0, 1440, 1032), b.E[c].Marco);
         Assert.Equal(466, b.E[esq[0]].Marco.Width);
         SinSolapes(b);
     }

@@ -4,7 +4,7 @@ using static HyperWindows.Nucleo.Geometria.Rectangulos;
 namespace HyperWindows.Nucleo.Geometria;
 
 /// <summary>Qué rectángulo le toca a cada ventana alrededor de la central.</summary>
-/// <remarks>Lo único que guarda es la separación entre ventanas y el último cálculo del cruce, que es caro.</remarks>
+/// <remarks>Lo único que guarda es la separación entre ventanas, el redondeo del corte y el último cálculo del cruce, que es caro.</remarks>
 public sealed class Distribucion
 {
     /// <summary>Ancho por debajo del cual una ventana no sirve: se deja que la central la tape un poco.</summary>
@@ -38,6 +38,16 @@ public sealed class Distribucion
             memoria = null;
         }
     }
+
+    /// <summary>Redondeo del trozo que se quita a las ventanas en L, en píxeles. Lo decide el estilo del borde.</summary>
+    public int RadioCorte { get; set; } = 9;
+
+    /// <summary>Lo que se aparta la central del canto de la pantalla cuando llega hasta él, para que se vea su borde. Lo decide el estilo del borde.</summary>
+    public int MargenCentral { get; set; }
+
+    /// <summary>La central, apartada del canto de la pantalla si la distribución la lleva hasta él.</summary>
+    public Rectangle Apartada(Rectangle centro, Rectangle area, Modo modo) =>
+        Distribuciones.EstiraCentral(modo) ? Rectangle.Intersect(centro, Rectangle.Inflate(area, -MargenCentral, -MargenCentral)) : centro;
 
     /// <summary>Hueco que deja la central: ella más la separación alrededor.</summary>
     public Rectangle Hueco(Rectangle centro) => Rectangle.Inflate(centro, separacion, separacion);
@@ -99,12 +109,14 @@ public sealed class Distribucion
     /// <summary>¿Hay un reparto en L en el que todas tengan sitio con la central aquí?</summary>
     public bool CabeEnL(Rectangle area, Rectangle centro) => CalcularCruce(area, centro).Util > 0;
 
-    static Rectangle RegionColumnas(Esquina e, Rectangle area, Rectangle centro, Divisiones div)
+    /// <summary>Columnas: la central de arriba abajo; dos a cada lado, una encima de otra, con la separación en medio.</summary>
+    Rectangle RegionColumnas(Esquina e, Rectangle area, Rectangle centro, Divisiones div)
     {
-        int izq = Math.Max(centro.Left, area.Left + AnchoMin), der = Math.Min(centro.Right, area.Right - AnchoMin);
-        int medio = Particion(area, EsDerecha(e) ? div.MedioDer : div.MedioIzq);
+        var h = Hueco(centro);
+        int izq = Math.Max(h.Left, area.Left + AnchoMin), der = Math.Min(h.Right, area.Right - AnchoMin);
+        int medio = Particion(area, EsDerecha(e) ? div.MedioDer : div.MedioIzq), m = separacion / 2;
         int x1 = EsDerecha(e) ? der : area.Left, x2 = EsDerecha(e) ? area.Right : izq;
-        return EsAbajo(e) ? Rectangle.FromLTRB(x1, medio, x2, area.Bottom) : Rectangle.FromLTRB(x1, area.Top, x2, medio);
+        return EsAbajo(e) ? Rectangle.FromLTRB(x1, medio + m, x2, area.Bottom) : Rectangle.FromLTRB(x1, area.Top, x2, medio - m);
     }
 
     /// <summary>Filas: la central de lado a lado; dos arriba y dos abajo, partidas por la mitad o por donde diga el usuario.</summary>
@@ -138,16 +150,18 @@ public sealed class Distribucion
         return EsDerecha(e) ? Rectangle.FromLTRB(h.Right, area.Top, area.Right, area.Bottom) : Rectangle.FromLTRB(area.Left, area.Top, h.Left, area.Bottom);
     }
 
-    static Rectangle RegionMolinete(Esquina e, Rectangle area, Rectangle centro)
+    /// <summary>Molinete: cada una empieza donde acaba la anterior, con la separación entre ellas y con la central.</summary>
+    Rectangle RegionMolinete(Esquina e, Rectangle area, Rectangle centro)
     {
-        int izq = Math.Max(centro.Left, area.Left + AnchoMin), der = Math.Min(centro.Right, area.Right - AnchoMin);
-        int arr = Math.Max(centro.Top, area.Top + AltoMin), aba = Math.Min(centro.Bottom, area.Bottom - AltoMin);
+        var h = Hueco(centro);
+        int izq = Math.Max(h.Left, area.Left + AnchoMin), der = Math.Min(h.Right, area.Right - AnchoMin);
+        int arr = Math.Max(h.Top, area.Top + AltoMin), aba = Math.Min(h.Bottom, area.Bottom - AltoMin);
         return e switch
         {
-            Esquina.ArribaIzq => Rectangle.FromLTRB(area.Left, area.Top, der, arr),
-            Esquina.ArribaDer => Rectangle.FromLTRB(der, area.Top, area.Right, aba),
-            Esquina.AbajoDer => Rectangle.FromLTRB(izq, aba, area.Right, area.Bottom),
-            _ => Rectangle.FromLTRB(area.Left, arr, izq, area.Bottom),
+            Esquina.ArribaIzq => Rectangle.FromLTRB(area.Left, area.Top, der - separacion, arr),
+            Esquina.ArribaDer => Rectangle.FromLTRB(der, area.Top, area.Right, aba - separacion),
+            Esquina.AbajoDer => Rectangle.FromLTRB(izq + separacion, aba, area.Right, area.Bottom),
+            _ => Rectangle.FromLTRB(area.Left, arr + separacion, izq, area.Bottom),
         };
     }
 

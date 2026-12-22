@@ -173,7 +173,7 @@ public class AjustesPruebas
         Assert.False(archivos.Contenido.ContainsKey(Ruta + ".nuevo"));
         var b = almacen.Leer();
         Assert.True(a.MismasExcluidas(b));
-        Assert.Equal(a with { Excluidas = b.Excluidas }, b);
+        Assert.Equal(a with { Excluidas = b.Excluidas, Patrones = b.Patrones }, b);
     }
 
     [Fact]

@@ -102,7 +102,7 @@ public class MotorPruebas
     }
 
     [Fact]
-    public void Una_ventana_fuera_del_centro_solo_vale_si_la_ha_llevado_el_usuario()
+    public void Una_ventana_fuera_del_centro_solo_vale_si_la_ha_recuperado_el_usuario()
     {
         using var b = new Banco();
         var (c, _) = b.Cuatro();
@@ -113,7 +113,8 @@ public class MotorPruebas
         b.Esperar();
         Assert.Empty(b.Estado.Sesiones);
 
-        b.Arrastrar(c, lado with { X = 1290 });
+        b.Eventos.Lanzar(TipoEvento.Restaura, c); // vuelve de estar minimizada
+        b.Esperar();
         Assert.Single(b.Estado.Sesiones);
     }
 
@@ -139,6 +140,7 @@ public class MotorPruebas
         using var b = new Banco();
         var (_, esq) = b.Grupo();
         var r = b.E[esq[0]].Marco;
+        b.Guia.Proximo = new Destino(b.E.Principal, Modo.EnL, Esquina.ArribaDer); // con Mayús
         b.Arrastrar(esq[0], r with { X = 1000, Y = 30 });
         Assert.Equal(Region(b, Esquina.ArribaDer), b.E[esq[0]].Marco);
         Assert.Equal(Region(b, Esquina.ArribaIzq), b.E[esq[1]].Marco);
@@ -157,14 +159,15 @@ public class MotorPruebas
     }
 
     [Fact]
-    public void Estirada_vuelve_a_su_sitio()
+    public void Arrastrada_sin_Mayus_se_queda_donde_se_suelta_y_sale_del_grupo()
     {
         using var b = new Banco();
         var (_, esq) = b.Grupo();
-        var r = b.E[esq[2]].Marco;
-        b.Arrastrar(esq[2], r with { Width = 500, X = 1500 });
+        var r = b.E[esq[2]].Marco with { X = 500, Y = 300 };
+        b.Arrastrar(esq[2], r);
         Assert.Equal(r, b.E[esq[2]].Marco);
-        Assert.Equal(Esquina.AbajoDer, b.Sesion!.Miembro(esq[2])!.Esquina);
+        Assert.Null(b.Sesion!.Miembro(esq[2]));
+        Assert.Equal(3, b.Sesion.Miembros.Count);
     }
 
     [Fact]
@@ -392,7 +395,7 @@ public class MotorPruebas
     }
 
     [Fact]
-    public void Una_soltada_a_proposito_no_se_vuelve_a_coger_hasta_que_vuelva_al_centro()
+    public void Una_soltada_a_proposito_no_se_vuelve_a_coger_hasta_que_se_lleve_al_centro_con_Mayus()
     {
         using var b = new Banco();
         var (c, _) = b.Grupo();
@@ -407,7 +410,11 @@ public class MotorPruebas
         b.Arrastrar(c, new Rectangle(0, 0, 400, 300));
         Assert.Empty(b.Estado.Sesiones);
 
-        b.Arrastrar(c, CentroHabitual(b.Area));
+        b.Arrastrar(c, CentroHabitual(b.Area)); // sin Mayús, tampoco
+        Assert.Empty(b.Estado.Sesiones);
+
+        b.Guia.Proximo = new Destino(b.E.Principal, null, null);
+        b.Arrastrar(c, CentroHabitual(b.Area) with { X = 500 });
         Assert.Single(b.Estado.Sesiones);
         Assert.DoesNotContain(c, b.Estado.Sueltas);
     }
@@ -563,12 +570,12 @@ public class MotorPruebas
     }
 
     [Fact]
-    public void Colocar_en_una_esquina_ocupada_saca_a_la_que_estaba()
+    public void Colocar_en_una_esquina_ocupada_sustituyendo_saca_a_la_que_estaba()
     {
         using var b = new Banco();
         var (_, esq) = b.Grupo();
         var extra = b.E.Abrir(new Rectangle(0, 0, 300, 300)).H;
-        b.Acciones.ColocarEn(extra, b.E.Principal, Modo.EnL, Esquina.ArribaIzq);
+        b.Acciones.ColocarEn(extra, b.E.Principal, Modo.EnL, Esquina.ArribaIzq, sustituye: true);
         b.Esperar();
         Assert.Equal(Esquina.ArribaIzq, b.Sesion!.Miembro(extra)!.Esquina);
         Assert.Null(b.Sesion.Miembro(esq[0]));

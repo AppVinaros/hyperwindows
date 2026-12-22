@@ -10,7 +10,9 @@ Pon una ventana en el centro y las de detrás se adaptan a su forma, para que no
 
 ## Cómo se usa
 
-Coloca una ventana en cada esquina y otra en el centro: se adaptan solas. A partir de ahí puedes cambiarlas de sitio.
+Coloca una ventana en cada esquina y lleva otra al centro con la tecla Mayús pulsada: se adaptan solas. A partir de ahí puedes cambiarlas de sitio.
+
+**Mayús es la clave**: arrastrando con ella, coloca HyperWindows; sin ella, arrastrar es lo de siempre en Windows.
 
 ### Menos de cuatro ventanas
 
@@ -27,25 +29,33 @@ Si no has elegido ninguna para ese número, se usa la distribución que tengas p
 
 Las líneas que quedarían dentro de una sola ventana desaparecen.
 
-### Arrastrar para cambiar de hueco
+### Arrastrar con Mayús para cambiar de hueco
 
-Al mover una ventana del grupo se ilumina el hueco donde va a caer. Si está ocupado, las dos se cambian el sitio.
+Al mover una ventana del grupo con Mayús pulsada se ilumina el hueco donde va a caer. Si está ocupado, las dos se cambian el sitio.
 
 ![La ventana central se arrastra a la esquina de arriba a la derecha y se cambia con la que había](docs/arrastrar.gif)
 
 ### Añadir una ventana al grupo
 
-Con menos de cuatro ventanas alrededor, arrastra la nueva: se ilumina el hueco donde va a caer y, al soltarla, el grupo pasa a la forma que tengas para una ventana más. Si el hueco está ocupado, la que estaba se aparta. Para moverla por encima sin que entre, mantén pulsada Ctrl.
+Con menos de cuatro ventanas alrededor, arrastra la nueva con Mayús: se ilumina el hueco donde va a caer y, al soltarla, el grupo pasa a la forma que tengas para una ventana más. Si el hueco está ocupado, la que estaba se aparta.
 
-Con el grupo completo, mantén pulsada Mayús mientras la arrastras: sustituye a la que haya en ese hueco.
+Con cuatro ya colocadas también puedes seguir añadiendo, hasta ocho: la nueva comparte el hueco donde la sueltas y las demás se reparten solas para que ninguna quede más apretada que otra. Al cerrar o sacar una, se vuelven a repartir. Para sustituir a la que haya en un hueco en vez de compartirlo, mantén pulsadas Mayús y Ctrl. Para sacar una del grupo, arrástrala sin Mayús.
 
 ![Una ventana suelta se arrastra a la esquina de abajo a la izquierda, la que ocupaba toda la fila le deja sitio y quedan cuatro alrededor de la central](docs/anadir.gif)
+
+### Seguir acoplando con Windows
+
+Sin Mayús, todo funciona como siempre: la ventana se queda donde la sueltes, o donde la acople Windows si la llevas a un borde, usas Windows + flechas o eliges uno de sus diseños. No entra en el grupo y, si estaba en él, sale. La central puedes moverla sin Mayús y las demás se siguen adaptando a ella; si la sacas del centro o la acoplas, el grupo se suelta.
 
 ### Elegir el hueco desde el botón de maximizar
 
 Deja el ratón encima del botón y pulsa en el dibujo el hueco que quieras.
 
 ![Al dejar el ratón en el botón de maximizar sale un dibujo con los huecos, y al pulsar uno la ventana se coloca](docs/maximizar.gif)
+
+### Elegir el hueco desde arriba
+
+Al arrastrar una ventana a la parte de arriba de la pantalla, debajo de los diseños de Windows salen también los de HyperWindows. Suéltala en el hueco que quieras; aquí no hace falta Mayús.
 
 ### Mover las líneas entre ventanas
 
@@ -61,14 +71,21 @@ Doble clic en una línea entre ventanas para devolverla a su sitio. Lo que mueva
 
 Estira cualquier ventana del grupo por su borde, como siempre en Windows: se queda como la dejes y las que tocan ese borde se adaptan a ella. Si una ya no puede encoger más (cada aplicación tiene su tamaño mínimo), el borde se para ahí. Las demás no se mueven, así que cada una puede tener su propio tamaño. En L, estirar la central solo mueve el corte.
 
-Las barras del centro de las líneas mueven la distribución entera y dejan de salir en cuanto estiras una ventana. El grupo vuelve a la distribución cuando entra o sale una ventana, al elegir otra, o al soltarlo y volver a centrar la ventana con el atajo (Ctrl+Alt+C dos veces).
+Las barras del centro de las líneas mueven la distribución entera y dejan de salir en cuanto estiras una ventana. Si al estirar queda un hueco, arrastra otra ventana hasta él con Mayús: se ilumina y, al soltarla, lo ocupa justo. Las demás conservan el tamaño que les hayas dado. Sirve para una de fuera y, con cuatro o más alrededor, también para una del grupo.
 
-### Colores de las líneas
+El grupo vuelve a la distribución cuando sale una ventana o entra otra fuera de un hueco libre, al elegir otra, o al soltarlo y volver a centrar la ventana con el atajo (Ctrl+Alt+C dos veces).
 
-En Ajustes, «Distribución», «Aspecto del grupo» (en las tres distribuciones):
+### Bordes a tu gusto
 
-- El contorno de cada ventana puede ir en cualquier color («Otro color…» o la muestra de al lado) y dibujarse con línea continua, a rayas, a puntos o en degradado.
-- La separación entre ventanas y la barra que sale al acercar el ratón a una línea también admiten cualquier color. «De serie» devuelve el de siempre.
+En Ajustes, «Bordes», con una vista previa a tamaño real:
+
+- **Dibujo**: continuo, doble, rayas, puntos, degradado, diagonales, cuadros o zigzag.
+- **Patrones propios**: «Crear patrón» abre una cuadrícula para pintarlo con dos colores y ponerle nombre. Se guardan hasta doce.
+- **Color**: el del borde, un segundo color para los huecos del dibujo, el de la separación y el de la barra para arrastrar.
+- **Forma**: grosor (de 1 a 12 px), esquinas redondeadas (hasta 32 px), separación entre ventanas, si el borde da también la vuelta a las esquinas (de serie va solo por los lados rectos) y si la central lleva borde.
+- **Movimiento**: el dibujo avanza alrededor de la ventana, late, cambia de color o lo recorre una luz, a la velocidad que elijas. Si tienes apagados los efectos de animación de Windows, el borde se queda quieto.
+
+El borde se ve entero en los cuatro lados de cada ventana, también en el canto de la pantalla. La central conserva las esquinas de Windows.
 
 ### En la barra de tareas
 
@@ -86,7 +103,9 @@ En L, molinete, columnas y filas. Se cambian en los ajustes, en el botón de max
 
 | Gesto | Qué hace |
 | --- | --- |
-| Ctrl + arrastrar | Deja la ventana central justo donde la sueltes |
+| Mayús + arrastrar | Coloca la ventana en el hueco que se ilumina |
+| Mayús + Ctrl + arrastrar | Lo mismo, pero sustituye a la que haya en vez de compartir el hueco |
+| Arrastrar | Lo de siempre en Windows |
 | Ctrl+Alt+C | Centra o suelta la ventana activa |
 | Ctrl+Alt+D | Pasa a la siguiente distribución |
 

@@ -15,8 +15,23 @@ public enum Trazo
     /// <summary>A puntos.</summary>
     Puntos,
 
-    /// <summary>Del color elegido a casi transparente, de una esquina de la pantalla a la otra.</summary>
+    /// <summary>Del color elegido al segundo (o a uno más apagado) y vuelta, alrededor de la ventana.</summary>
     Degradado,
+
+    /// <summary>Dos líneas finas.</summary>
+    Doble,
+
+    /// <summary>Franjas inclinadas.</summary>
+    Diagonales,
+
+    /// <summary>A cuadros.</summary>
+    Cuadros,
+
+    /// <summary>En zigzag.</summary>
+    Zigzag,
+
+    /// <summary>El que ha dibujado el usuario (<see cref="Ajustes.Patron"/>).</summary>
+    Propio,
 }
 
 /// <summary>Colores que elige el usuario, guardados como texto «#RRGGBB».</summary>
@@ -45,6 +60,13 @@ public static class ColorHex
         ArgumentNullException.ThrowIfNull(hex);
         int v = int.Parse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         return ((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF);
+    }
+
+    /// <summary>El color como 0xRRGGBB.</summary>
+    public static int Valor(string hex)
+    {
+        var (r, g, b) = Componentes(hex);
+        return (r << 16) | (g << 8) | b;
     }
 
     /// <summary>Texto «#RRGGBB» de un color.</summary>

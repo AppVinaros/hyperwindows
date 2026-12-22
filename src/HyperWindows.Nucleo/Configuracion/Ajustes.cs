@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using HyperWindows.Nucleo.Bordes;
 using HyperWindows.Nucleo.Geometria;
 
 namespace HyperWindows.Nucleo.Configuracion;
@@ -70,7 +71,10 @@ public sealed record Ajustes
     IReadOnlyList<string> excluidas = [];
     int separacion = Distribucion.SeparacionPorDefecto;
     string colorContorno = ColorContornoDeSerie;
-    string? colorSeparacion, colorBarra;
+    string? colorSeparacion, colorBarra, colorSegundo;
+    int grosor = 2, radio = Marcos.RadioWindows, velocidad = 3;
+    string patron = Bordes.Patron.DeSerie;
+    IReadOnlyList<string> patrones = [];
 
     /// <summary>Color propio del contorno hasta que el usuario elige otro.</summary>
     public const string ColorContornoDeSerie = "#7D7D7D";
@@ -148,6 +152,102 @@ public sealed record Ajustes
     /// <summary>Cómo se dibuja el contorno.</summary>
     public Trazo Trazo { get; init; } = Trazo.Liso;
 
+    /// <summary>Segundo color del dibujo, como «#RRGGBB». Null: en los huecos se ve la separación.</summary>
+    public string? ColorSegundo { get => colorSegundo; init => colorSegundo = ColorHex.Normalizar(value); }
+
+    /// <summary>Grosor del contorno, en píxeles.</summary>
+    public int Grosor { get => grosor; init => grosor = Math.Clamp(value, 1, EstiloBorde.GrosorMax); }
+
+    /// <summary>Redondeo de las esquinas, en píxeles.</summary>
+    public int Radio { get => radio; init => radio = Math.Clamp(value, 0, EstiloBorde.RadioMax); }
+
+    /// <summary>¿Lleva contorno también en las esquinas? Si no, solo en los lados rectos.</summary>
+    public bool ContornoEsquinas { get; init; }
+
+    /// <summary>¿Lleva contorno también la central?</summary>
+    public bool ContornoCentral { get; init; } = true;
+
+    /// <summary>Cómo se mueve el contorno.</summary>
+    public Animacion Animacion { get; init; }
+
+    /// <summary>Velocidad de la animación, de 1 a <see cref="EstiloBorde.VelocidadMax"/>.</summary>
+    public int Velocidad { get => velocidad; init => velocidad = Math.Clamp(value, 1, EstiloBorde.VelocidadMax); }
+
+    /// <summary>El patrón propio que se usa con <see cref="Trazo.Propio"/> (ver <see cref="Bordes.Patron"/>).</summary>
+    public string Patron { get => patron; init => patron = Bordes.Patron.Normalizar(value) ?? Bordes.Patron.DeSerie; }
+
+    /// <summary>Los patrones que ha dibujado el usuario, con su nombre (ver <see cref="Bordes.Patron.Guardar"/>).</summary>
+    public IReadOnlyList<string> Patrones
+    {
+        get => patrones;
+        init => patrones = value?.Count <= Bordes.Patron.Maximo && value.All(Bordes.Patron.EsGuardado)
+            ? value
+            : [.. (value ?? []).Where(Bordes.Patron.EsGuardado).Take(Bordes.Patron.Maximo)];
+    }
+
+    /// <summary>Otro dibujo. Si con el grosor de ahora no se distinguiría, se engorda lo justo.</summary>
+    public Ajustes ConTrazo(Trazo t) => this with { Trazo = t, Grosor = Math.Max(Grosor, EstiloBorde.GrosorMinimo(t)) };
+
+    /// <summary>Guarda un patrón nuevo y lo usa. Si ya no caben más, no cambia nada.</summary>
+    public Ajustes ConPatronNuevo(string celdas) => Patrones.Count >= Bordes.Patron.Maximo || Bordes.Patron.Normalizar(celdas) == null
+        ? this
+        : ConTrazo(Trazo.Propio) with { Patron = celdas, Patrones = [.. Patrones, celdas] };
+
+    /// <summary>Cambia el patrón número <paramref name="cual"/>, que pasa a ser el que se usa. Conserva su nombre.</summary>
+    public Ajustes ConPatron(int cual, string celdas) =>
+        ConTrazo(Trazo.Propio) with { Patron = celdas, Patrones = [.. Patrones.Select((p, i) => i == cual ? Bordes.Patron.Guardar(celdas, Bordes.Patron.Nombre(p)) : p)] };
+
+    /// <summary>Pone nombre al patrón número <paramref name="cual"/>. Vacío: se queda sin él.</summary>
+    public Ajustes ConNombre(int cual, string nombre) =>
+        this with { Patrones = [.. Patrones.Select((p, i) => i == cual ? Bordes.Patron.Guardar(Bordes.Patron.Celdas(p), nombre) : p)] };
+
+    /// <summary>Borra el patrón número <paramref name="cual"/>. Si era el que se usaba, la línea vuelve a ser continua.</summary>
+    public Ajustes SinPatron(int cual) => this with
+    {
+        Patrones = [.. Patrones.Where((_, i) => i != cual)],
+        Trazo = Trazo == Trazo.Propio && Bordes.Patron.Celdas(Patrones[cual]) == Patron ? Trazo.Liso : Trazo,
+    };
+
+    /// <summary>El aspecto de serie, sin perder los patrones dibujados.</summary>
+    public Ajustes ConAspectoDeSerie()
+    {
+        var s = new Ajustes();
+        return this with
+        {
+            Separacion = s.Separacion,
+            Contorno = s.Contorno,
+            ColorContorno = s.ColorContorno,
+            Trazo = s.Trazo,
+            ColorSeparacion = null,
+            ColorBarra = null,
+            ColorSegundo = null,
+            Grosor = s.Grosor,
+            Radio = s.Radio,
+            ContornoEsquinas = s.ContornoEsquinas,
+            ContornoCentral = s.ContornoCentral,
+            Animacion = s.Animacion,
+            Velocidad = s.Velocidad,
+        };
+    }
+
+    /// <summary>El estilo con el que se dibuja el contorno.</summary>
+    /// <param name="linea">Color del contorno, 0xRRGGBB, ya resuelto (puede ser el de Windows). Null: sin contorno.</param>
+    /// <param name="separacionDeSerie">Color de la separación si no se ha elegido otro.</param>
+    public EstiloBorde Borde(int? linea, int separacionDeSerie) => new()
+    {
+        Linea = linea,
+        Segundo = ColorSegundo is { } s ? ColorHex.Valor(s) : null,
+        Fondo = ColorSeparacion is { } f ? ColorHex.Valor(f) : separacionDeSerie,
+        Trazo = Trazo,
+        Patron = Patron,
+        Animacion = Animacion,
+        Velocidad = Velocidad,
+        Grosor = linea == null ? 1 : Grosor, // sin contorno solo hace falta tapar la junta
+        Radio = Radio,
+        Esquinas = ContornoEsquinas,
+        Central = ContornoCentral,
+    };
+
     /// <summary>Color de la separación entre ventanas, como «#RRGGBB». Null: el de serie, gris oscuro.</summary>
     public string? ColorSeparacion { get => colorSeparacion; init => colorSeparacion = ColorHex.Normalizar(value); }
 
@@ -158,8 +258,8 @@ public sealed record Ajustes
     public bool MismoAspecto(Ajustes otro)
     {
         ArgumentNullException.ThrowIfNull(otro);
-        return (Separacion, Contorno, ColorContorno, Trazo, ColorSeparacion, ColorBarra)
-            == (otro.Separacion, otro.Contorno, otro.ColorContorno, otro.Trazo, otro.ColorSeparacion, otro.ColorBarra);
+        return (Separacion, Contorno, ColorContorno, ColorBarra) == (otro.Separacion, otro.Contorno, otro.ColorContorno, otro.ColorBarra)
+            && Borde(0, -1) == otro.Borde(0, -1);
     }
 
     /// <summary>Atajo para centrar o soltar la ventana activa.</summary>

@@ -207,6 +207,11 @@ public sealed class Motor : IControlMotor, IDisposable
 
     void AlCambiar(EventoVentana ev)
     {
+        if (ev.Ventana == p.Estado.Moviendo && !ventanas.AcopladaPorWindows(ev.Ventana))
+        {
+            p.Estado.Con(ev.Ventana)?.Desacoplada(ev.Ventana);
+        }
+
         if (ev.Tipo == TipoEvento.Ubicacion && p.Cortes.Afecta(ev.Ventana))
         {
             p.Cortes.Recortar(); // el corte sigue a la central en vivo
@@ -226,7 +231,7 @@ public sealed class Motor : IControlMotor, IDisposable
         }
 
         p.Estado.Moviendo = 0;
-        if (p.Plan.Asentando)
+        if (p.Plan.Asentando || p.Estado.Acoplando())
         {
             return;
         }
@@ -250,7 +255,10 @@ public sealed class Motor : IControlMotor, IDisposable
         }
 
         p.Cortes.Marcar();
-        p.Detector.Revisar(movimientos.Tocadas);
+
+        // Arrastrar sin Mayús es cosa de Windows: esas no forman grupo hasta que el usuario lo pida.
+        p.Estado.Sueltas.UnionWith(movimientos.Arrastradas.Where(h => !p.Estado.Contiene(h)));
+        p.Detector.Revisar([.. movimientos.Tocadas.Except(movimientos.Arrastradas)]);
     }
 
     /// <summary>Las aplicaciones tardan en aplicar el tamaño (y algunas imponen un mínimo): se anota dónde acaban de verdad.</summary>
@@ -277,7 +285,14 @@ public sealed class Motor : IControlMotor, IDisposable
         porColocar.Clear();
         foreach (var (h, d) in l)
         {
-            p.Acciones.ColocarEn(h, d.Pantalla, d.Modo, d.Esquina);
+            if (d.Hueco is { } hueco)
+            {
+                p.Acciones.Rellenar(h, d.Pantalla, hueco);
+            }
+            else
+            {
+                p.Acciones.ColocarEn(h, d.Pantalla, d.Modo, d.Esquina, d.Sustituye);
+            }
         }
 
         p.Cortes.Marcar();

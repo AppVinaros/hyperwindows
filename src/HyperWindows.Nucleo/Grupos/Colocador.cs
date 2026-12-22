@@ -23,8 +23,8 @@ public sealed class Colocador(
             return;
         }
 
-        Ajustar(s);
         s.RevisarFormas(area);
+        Ajustar(s);
         var centro = Rectangulos.Centro(area, s.Libre, s.Modo, s.Ocupadas);
         var encajadas = Encajar(s, area, centro);
         var sitios = s.Miembros.GroupBy(m => m.Esquina).SelectMany(g => SitiosEn(s, g.Key, [.. g], area, centro, encajadas)).ToList();
@@ -32,6 +32,7 @@ public sealed class Colocador(
         if (!Distribuciones.Recorta(s.Modo))
         {
             (final, sitios) = RespetarMinimos(s, area, final, sitios);
+            final = s.CentroPropio == null ? distribucion.Apartada(final, area, s.Modo) : final;
         }
 
         if (ventanas.Marco(s.Centro) != final)
@@ -55,7 +56,13 @@ public sealed class Colocador(
     /// </summary>
     void Ajustar(Sesion s)
     {
+        if (s.Rellena)
+        {
+            return;
+        }
+
         s.Modo = estado.ModoPara(s.Miembros.Count);
+        s.Equilibrar(ventanas.Activa());
         Repartir(s);
         if (Distribuciones.Puestos(s.Modo) is not { } puestos || s.Miembros.Count != puestos.Count || s.Ocupadas.SetEquals(puestos))
         {
@@ -98,7 +105,7 @@ public sealed class Colocador(
     {
         if (!s.TieneFormas)
         {
-            centro = Reajuste.SinPisar(centro, sitios.Select(x => x.Sitio));
+            centro = Reajuste.SinPisar(centro, sitios.Select(x => distribucion.Hueco(x.Sitio))); // con su separación
         }
 
         var r = Reajuste.Respetar(
@@ -114,7 +121,7 @@ public sealed class Colocador(
             var h = l[i].Ventana;
             if (capas.EnSuSitio(h))
             {
-                yield return (h, l[i].Propio ?? sitios?[esquina] ?? Sitio(s, h, Rectangulos.Trozo(region, i, l.Count), centro));
+                yield return (h, l[i].Propio ?? sitios?[esquina] ?? Sitio(s, h, Rectangulos.Trozo(region, i, l.Count, distribucion.Separacion), centro));
             }
         }
     }

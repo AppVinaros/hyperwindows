@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Forms.Integration;
 using HyperWindows.Nucleo.Actualizaciones;
+using HyperWindows.Nucleo.Bordes;
 using HyperWindows.Nucleo.Configuracion;
 using HyperWindows.Nucleo.Geometria;
 using HyperWindows.Nucleo.Grupos;
@@ -20,8 +21,11 @@ internal interface IAplicacion
     /// <summary>Ventanas que están ahora en algún grupo.</summary>
     int Colocadas { get; }
 
-    /// <summary>Color del contorno de las ventanas en L.</summary>
+    /// <summary>Color del contorno de las ventanas del grupo.</summary>
     Color Linea { get; }
+
+    /// <summary>El contorno entero: colores, dibujo, movimiento y forma.</summary>
+    EstiloBorde Borde { get; }
 
     IArranqueConWindows Arranque { get; }
 
@@ -120,6 +124,8 @@ internal sealed class AplicadorAjustes(IControlMotor motor, PanelAcople panel, D
     {
         distribucion.Separacion = a.Separacion;
         apariencia.Poner(a);
+        distribucion.RadioCorte = Marcos.RadioCorte(apariencia.Estilo, a.Separacion);
+        distribucion.MargenCentral = Marcos.MargenCentral(apariencia.Estilo, a.Separacion);
         filtro.Excluidas = [.. a.Excluidas];
     }
 }
@@ -180,6 +186,8 @@ internal sealed class Programa : ApplicationContext, IAplicacion
     public int Colocadas => consulta.Colocadas;
 
     public Color Linea => apariencia.Linea;
+
+    public EstiloBorde Borde => apariencia.Estilo;
 
     public IArranqueConWindows Arranque { get; }
 

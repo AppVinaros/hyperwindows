@@ -34,6 +34,7 @@ public sealed class Escritorio : IVentanas, IOrdenVentanas, IFormas, IPantallas
     public HashSet<nint> Fijadas { get; } = [];
     public List<(nint H, nint Tras)> Desfijadas { get; } = [];
     public Dictionary<nint, Rectangle> Recortes { get; } = [];
+    public Dictionary<nint, int> Radios { get; } = [];
     public Dictionary<nint, (nint Centro, int Separacion)> Marcas { get; } = [];
     public List<(nint H, Rectangle R)> Movimientos { get; } = [];
     public bool Limpiado { get; private set; }
@@ -124,7 +125,7 @@ public sealed class Escritorio : IVentanas, IOrdenVentanas, IFormas, IPantallas
     }
 
     // ---- IFormas
-    public bool Recortar(nint h, Rectangle hueco)
+    public bool Recortar(nint h, Rectangle hueco, int radio)
     {
         if (Buscar(h)?.Cuelga == true)
         {
@@ -138,6 +139,7 @@ public sealed class Escritorio : IVentanas, IOrdenVentanas, IFormas, IPantallas
         else
         {
             Recortes[h] = hueco;
+            Radios[h] = radio;
         }
 
         return true;

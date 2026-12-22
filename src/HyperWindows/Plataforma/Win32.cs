@@ -233,6 +233,22 @@ internal static class Win32
         return null;
     }
 
+    /// <summary>Barra de diseños que saca Windows 11 arriba al arrastrar una ventana, si se ve. Es de la misma clase que el menú.</summary>
+    internal static Rectangle? BarraAcople(Rectangle area)
+    {
+        nint h = 0;
+        while ((h = FindWindowExW(0, h, "XamlExplorerHostIslandWindow", null)) != 0)
+        {
+            var r = Marco(h);
+            if (IsWindowVisible(h) && !Oculta(h) && r.Height is > 40 && r.Height < area.Height / 3 && Math.Abs(r.Top - area.Top) < r.Height && area.Contains(Rectangle.Intersect(r, area).Location) && r.IntersectsWith(area))
+            {
+                return r;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Rectángulo de la ventana con los bordes invisibles.</summary>
     internal static Rectangle Ventana(nint h)
     {
@@ -292,6 +308,28 @@ internal static class Win32
     }
 
     internal static long Estilo(nint h) => GetWindowLongPtr(h, GwlEstilo);
+
+    /// <summary>Deja que el ratón atraviese la ventana, o no. Solo para ventanas por capas.</summary>
+    internal static void Atravesar(nint h, bool si)
+    {
+        long antes = EstiloEx(h), ahora = si ? antes | (long)Estilos.Transparente : antes & ~(long)Estilos.Transparente;
+        if (ahora != antes)
+        {
+            SetWindowLongPtr(h, GwlEstiloEx, (nint)ahora);
+        }
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    static extern nint SetWindowLongPtr(nint h, int i, nint v);
+
+    /// <summary>Opacidad de una ventana por capas, de 0 a 255.</summary>
+    internal static void Opacidad(nint h, byte cuanta) => SetLayeredWindowAttributes(h, 0, cuanta, 2);
+
+    [DllImport("user32.dll")]
+    static extern bool SetLayeredWindowAttributes(nint h, uint c, byte a, uint f);
+
+    /// <summary>Redondeo que da Windows a las ventanas con esa escala. Windows 10 no las redondea.</summary>
+    internal static int RadioDeWindows(int ppp) => Environment.OSVersion.Version.Build >= 22000 ? Nucleo.Bordes.Marcos.RadioWindows * ppp / 96 : 0;
 
     internal static long EstiloEx(nint h) => GetWindowLongPtr(h, GwlEstiloEx);
 

@@ -34,15 +34,13 @@ public static class Rectangulos
     /// <summary>¿La esquina está en la mitad de abajo?</summary>
     public static bool EsAbajo(Esquina e) => e is Esquina.AbajoDer or Esquina.AbajoIzq;
 
-    /// <summary>Si hay varias ventanas en la misma región, se la reparten por el lado largo: esta es la parte <paramref name="i"/> de <paramref name="n"/>.</summary>
-    public static Rectangle Trozo(Rectangle r, int i, int n)
+    /// <summary>Si hay varias ventanas en la misma región, se la reparten por el lado largo: esta es la parte <paramref name="i"/> de <paramref name="n"/>, con <paramref name="separacion"/> píxeles entre una y otra.</summary>
+    public static Rectangle Trozo(Rectangle r, int i, int n, int separacion = 0)
     {
-        if (r.Width >= r.Height)
-        {
-            return Rectangle.FromLTRB(r.Left + (r.Width * i / n), r.Top, r.Left + (r.Width * (i + 1) / n), r.Bottom);
-        }
-
-        return Rectangle.FromLTRB(r.Left, r.Top + (r.Height * i / n), r.Right, r.Top + (r.Height * (i + 1) / n));
+        int Corte(int largo, int k) => (largo + separacion) * k / n;
+        return r.Width >= r.Height
+            ? Rectangle.FromLTRB(r.Left + Corte(r.Width, i), r.Top, r.Left + Corte(r.Width, i + 1) - separacion, r.Bottom)
+            : Rectangle.FromLTRB(r.Left, r.Top + Corte(r.Height, i), r.Right, r.Top + Corte(r.Height, i + 1) - separacion);
     }
 
     /// <summary>Lo que se ve de una ventana cortada por el hueco, en rectángulos que no se pisan.</summary>
